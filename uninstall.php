@@ -219,6 +219,7 @@ $cartbay_options = array(
 	'cartbay_campaign_settings',
 	'cartbay_settings',
 	'cartbay_wizard_complete',
+	'cartbay_consent_default_chosen',
 	'cartbay_sequence_defaults_version',
 	'cartbay_db_version',
 	'cartbay_log_entries',
