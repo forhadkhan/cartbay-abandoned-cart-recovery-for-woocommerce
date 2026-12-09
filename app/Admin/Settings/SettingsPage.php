@@ -756,7 +756,7 @@ JS;
 			return;
 		}
 
-		if ( ! $this->is_wizard_email_step() ) {
+		if ( $this->is_wizard_page() ) {
 			return;
 		}
 
@@ -771,31 +771,19 @@ JS;
 	}
 
 	/**
-	 * Determine whether the current request is the wizard's Email Delivery step.
+	 * Determine whether the current request is a setup wizard page.
 	 *
-	 * `is_cartbay_admin_page()` only checks `page=cartbay-wizard`, not the current
-	 * step, so without this the global SMTP notice would duplicate on every wizard
-	 * step instead of just the one that already shows it inline. Resolves the step
-	 * key the same way WizardController::render() does, rather than a hardcoded
-	 * step number, since Pro injects its own step via `cartbay_wizard_steps`.
+	 * The wizard's Email Delivery step already shows its own mail delivery notice
+	 * inline, so the global admin notice stays off every wizard page.
 	 *
-	 * @since 1.0.0
+	 * @since 1.1.5
 	 *
-	 * @return bool Whether the current wizard step is the Email Delivery step.
+	 * @return bool Whether the current admin page is the setup wizard.
 	 */
-	private function is_wizard_email_step(): bool {
+	private function is_wizard_page(): bool {
 		$page = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 
-		if ( 'cartbay-wizard' !== $page ) {
-			return false;
-		}
-
-		$step_keys  = array_keys( WizardController::get_steps() );
-		$step_count = count( $step_keys );
-		$step       = isset( $_GET['step'] ) ? absint( $_GET['step'] ) : 1; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		$step       = max( 1, min( $step, $step_count ) );
-
-		return 'email' === ( $step_keys[ $step - 1 ] ?? '' );
+		return 'cartbay-wizard' === $page;
 	}
 
 	/**
