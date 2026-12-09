@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-09T10:35:34+00:00\n"
+"POT-Creation-Date: 2026-12-09T10:43:04+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: cartbay-abandoned-cart-recovery-for-woocommerce\n"
@@ -108,17 +108,17 @@ msgid "Defaults to unchecked so consent is an explicit opt-in (recommended for G
 msgstr ""
 
 #: app/Admin/Settings/CaptureSection.php:83
-#: app/Admin/Wizard/WizardController.php:241
+#: app/Admin/Wizard/WizardController.php:248
 msgid "Unchecked (recommended)"
 msgstr ""
 
 #: app/Admin/Settings/CaptureSection.php:84
-#: app/Admin/Wizard/WizardController.php:242
+#: app/Admin/Wizard/WizardController.php:249
 msgid "Checked"
 msgstr ""
 
 #: app/Admin/Settings/CaptureSection.php:88
-#: app/Admin/Wizard/WizardController.php:249
+#: app/Admin/Wizard/WizardController.php:265
 msgid "Abandonment Timeout (minutes)"
 msgstr ""
 
@@ -301,9 +301,9 @@ msgid "Notification activity summary"
 msgstr ""
 
 #: app/Admin/Settings/NotificationsSection.php:168
-#: app/Admin/Settings/SettingsPage.php:825
-#: app/Admin/Wizard/WizardController.php:349
-#: app/Admin/Wizard/WizardController.php:357
+#: app/Admin/Settings/SettingsPage.php:813
+#: app/Admin/Wizard/WizardController.php:365
+#: app/Admin/Wizard/WizardController.php:373
 msgid "Learn how to set up reliable email delivery"
 msgstr ""
 
@@ -314,7 +314,7 @@ msgid "SMTP delivery detected: %s."
 msgstr ""
 
 #: app/Admin/Settings/NotificationsSection.php:186
-#: app/Admin/Wizard/WizardController.php:339
+#: app/Admin/Wizard/WizardController.php:355
 msgid "A mail delivery plugin appears to be handling delivery."
 msgstr ""
 
@@ -331,7 +331,7 @@ msgid "Email Delivery Test"
 msgstr ""
 
 #: app/Admin/Settings/NotificationsSection.php:197
-#: app/Admin/Wizard/WizardController.php:319
+#: app/Admin/Wizard/WizardController.php:335
 msgid "CartBay hands recovery emails to WordPress and WooCommerce for delivery — it does not send email itself. If sending is unreliable, the fix is your site's mail setup, not CartBay."
 msgstr ""
 
@@ -366,23 +366,23 @@ msgid "WooCommerce → Settings → Emails"
 msgstr ""
 
 #: app/Admin/Settings/NotificationsSection.php:247
-#: app/Admin/Wizard/WizardController.php:363
+#: app/Admin/Wizard/WizardController.php:379
 msgid "Send to:"
 msgstr ""
 
 #: app/Admin/Settings/NotificationsSection.php:248
-#: app/Admin/Wizard/WizardController.php:364
+#: app/Admin/Wizard/WizardController.php:380
 msgid "email@example.com"
 msgstr ""
 
 #: app/Admin/Settings/NotificationsSection.php:250
 #: app/Admin/Settings/SettingsPage.php:475
-#: app/Admin/Wizard/WizardController.php:366
+#: app/Admin/Wizard/WizardController.php:382
 msgid "Send Test Email"
 msgstr ""
 
 #: app/Admin/Settings/NotificationsSection.php:253
-#: app/Admin/Wizard/WizardController.php:369
+#: app/Admin/Wizard/WizardController.php:385
 msgid "Enter an email address and click to send a test email and verify delivery."
 msgstr ""
 
@@ -724,19 +724,19 @@ msgstr ""
 
 #: app/Admin/Settings/RecoverySequenceSection.php:145
 #: app/Admin/Settings/SettingsPage.php:481
-#: app/Admin/Wizard/WizardController.php:283
+#: app/Admin/Wizard/WizardController.php:299
 msgid "minutes"
 msgstr ""
 
 #: app/Admin/Settings/RecoverySequenceSection.php:146
 #: app/Admin/Settings/SettingsPage.php:479
-#: app/Admin/Wizard/WizardController.php:284
+#: app/Admin/Wizard/WizardController.php:300
 msgid "hours"
 msgstr ""
 
 #: app/Admin/Settings/RecoverySequenceSection.php:147
 #: app/Admin/Settings/SettingsPage.php:477
-#: app/Admin/Wizard/WizardController.php:285
+#: app/Admin/Wizard/WizardController.php:301
 msgid "days"
 msgstr ""
 
@@ -861,15 +861,15 @@ msgstr ""
 msgid "Disable Test Mode"
 msgstr ""
 
-#: app/Admin/Settings/SettingsPage.php:816
+#: app/Admin/Settings/SettingsPage.php:804
 msgid "<strong>An email logging plugin is active, but no SMTP delivery service was detected.</strong> Emails to buyers may not be delivered reliably."
 msgstr ""
 
-#: app/Admin/Settings/SettingsPage.php:818
+#: app/Admin/Settings/SettingsPage.php:806
 msgid "<strong>No SMTP plugin detected.</strong> Without an SMTP service, recovery emails may land in spam. Consider installing an SMTP plugin."
 msgstr ""
 
-#: app/Admin/Settings/SettingsPage.php:821
+#: app/Admin/Settings/SettingsPage.php:809
 msgid "CartBay does not send email itself — this depends on your site's mail setup."
 msgstr ""
 
@@ -1144,7 +1144,7 @@ msgid "Click \"Next\" to get started."
 msgstr ""
 
 #: app/Admin/Wizard/WizardController.php:222
-#: app/Admin/Wizard/WizardController.php:593
+#: app/Admin/Wizard/WizardController.php:610
 msgid "Consent & Timing"
 msgstr ""
 
@@ -1156,96 +1156,104 @@ msgstr ""
 msgid "Sets whether the checkout consent checkbox starts checked or unchecked. CartBay only captures a shopper's email and cart while this box is checked."
 msgstr ""
 
-#: app/Admin/Wizard/WizardController.php:244
+#: app/Admin/Wizard/WizardController.php:251
 msgid "EU/UK stores should keep this unchecked to comply with GDPR. Stores selling only where opt-out is allowed (for example, the US) may switch it to Checked."
 msgstr ""
 
-#: app/Admin/Wizard/WizardController.php:250
+#: app/Admin/Wizard/WizardController.php:256
+msgid "Suggested from your store country: Checked. Choose Unchecked if you also sell to shoppers in the EU, UK or other countries that require opt-in consent."
+msgstr ""
+
+#: app/Admin/Wizard/WizardController.php:257
+msgid "Suggested from your store country: Unchecked, because your country requires opt-in consent."
+msgstr ""
+
+#: app/Admin/Wizard/WizardController.php:266
 msgid "CartBay waits this long after the shopper last interacts with checkout before marking the cart abandoned. Shorter values start recovery sooner; longer values reduce the chance of emailing someone who is still checking out."
 msgstr ""
 
-#: app/Admin/Wizard/WizardController.php:254
+#: app/Admin/Wizard/WizardController.php:270
 msgid "How long before a captured cart is considered abandoned."
 msgstr ""
 
-#: app/Admin/Wizard/WizardController.php:258
+#: app/Admin/Wizard/WizardController.php:274
 msgid "Recovery Email Schedule"
 msgstr ""
 
-#: app/Admin/Wizard/WizardController.php:260
+#: app/Admin/Wizard/WizardController.php:276
 msgid "Recovery email schedule"
 msgstr ""
 
 #. translators: %d: recovery email step number.
-#: app/Admin/Wizard/WizardController.php:273
+#: app/Admin/Wizard/WizardController.php:289
 #, php-format
 msgid "Email %d sends after"
 msgstr ""
 
-#: app/Admin/Wizard/WizardController.php:290
+#: app/Admin/Wizard/WizardController.php:306
 msgid "These starter intervals control when each recovery email is sent after the cart becomes abandoned. You can refine message focus and coupons later in CartBay settings. The shortest delay is 15 minutes, and each email waits at least 15 minutes after the one before."
 msgstr ""
 
-#: app/Admin/Wizard/WizardController.php:317
-#: app/Admin/Wizard/WizardController.php:594
+#: app/Admin/Wizard/WizardController.php:333
+#: app/Admin/Wizard/WizardController.php:611
 msgid "Email Delivery"
 msgstr ""
 
 #. translators: %s: name of the detected mail delivery plugin.
-#: app/Admin/Wizard/WizardController.php:335
+#: app/Admin/Wizard/WizardController.php:351
 #, php-format
 msgid "SMTP delivery detected: %s. Your emails should deliver reliably."
 msgstr ""
 
-#: app/Admin/Wizard/WizardController.php:347
+#: app/Admin/Wizard/WizardController.php:363
 msgid "An email logging plugin is active, but no SMTP delivery service was detected."
 msgstr ""
 
-#: app/Admin/Wizard/WizardController.php:348
+#: app/Admin/Wizard/WizardController.php:364
 msgid "Emails to buyers may not be delivered reliably."
 msgstr ""
 
-#: app/Admin/Wizard/WizardController.php:355
+#: app/Admin/Wizard/WizardController.php:371
 msgid "No SMTP plugin detected."
 msgstr ""
 
-#: app/Admin/Wizard/WizardController.php:356
+#: app/Admin/Wizard/WizardController.php:372
 msgid "Without an SMTP service, recovery emails may land in spam. Consider installing an SMTP plugin."
 msgstr ""
 
-#: app/Admin/Wizard/WizardController.php:384
+#: app/Admin/Wizard/WizardController.php:400
 msgid "Launch CartBay"
 msgstr ""
 
-#: app/Admin/Wizard/WizardController.php:387
+#: app/Admin/Wizard/WizardController.php:403
 msgid "Enable Recovery Emails"
 msgstr ""
 
-#: app/Admin/Wizard/WizardController.php:391
+#: app/Admin/Wizard/WizardController.php:407
 msgid "Start sending recovery emails to abandoned carts"
 msgstr ""
 
-#: app/Admin/Wizard/WizardController.php:396
+#: app/Admin/Wizard/WizardController.php:412
 msgid "You can change this and other settings later from the CartBay Settings page."
 msgstr ""
 
-#: app/Admin/Wizard/WizardController.php:571
+#: app/Admin/Wizard/WizardController.php:588
 msgid "The first recovery email should arrive while the shopper still remembers the cart. Use a shorter delay for a quick reminder without discounting too early."
 msgstr ""
 
-#: app/Admin/Wizard/WizardController.php:572
+#: app/Admin/Wizard/WizardController.php:589
 msgid "The second email gives shoppers time to compare options before following up. Use this interval to avoid making the sequence feel too aggressive."
 msgstr ""
 
-#: app/Admin/Wizard/WizardController.php:573
+#: app/Admin/Wizard/WizardController.php:590
 msgid "The final email is the later reminder and usually carries the strongest recovery message. A longer delay keeps it from feeling repetitive."
 msgstr ""
 
-#: app/Admin/Wizard/WizardController.php:592
+#: app/Admin/Wizard/WizardController.php:609
 msgid "Welcome"
 msgstr ""
 
-#: app/Admin/Wizard/WizardController.php:595
+#: app/Admin/Wizard/WizardController.php:612
 msgid "Launch"
 msgstr ""
 
@@ -1322,7 +1330,7 @@ msgstr ""
 msgid "Test flow triggered. Email will arrive in ~30 seconds."
 msgstr ""
 
-#: app/Core/CheckoutFields.php:61
+#: app/Core/CheckoutFields.php:62
 #: app/Core/Installer.php:119
 msgid "Save my email to recover my cart if I leave."
 msgstr ""
