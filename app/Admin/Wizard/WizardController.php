@@ -237,27 +237,13 @@ class WizardController {
 				</th>
 				<td>
 					<?php
-					$store_country         = function_exists( 'wc_get_base_location' ) ? (string) ( wc_get_base_location()['country'] ?? '' ) : '';
-					$suggested_consent     = Settings::suggest_consent_default_state( $store_country );
 					$consent_default_state = ( isset( $settings['consent_default_state'] ) && 'checked' === $settings['consent_default_state'] ) ? 'checked' : 'unchecked';
-					if ( ! get_option( 'cartbay_consent_default_chosen', false ) ) {
-						$consent_default_state = $suggested_consent;
-					}
 					?>
 					<select name="cartbay_consent_default_state" id="cartbay_consent_default_state">
 						<option value="unchecked" <?php selected( 'unchecked', $consent_default_state ); ?>><?php esc_html_e( 'Unchecked (recommended)', 'cartbay-abandoned-cart-recovery-for-woocommerce' ); ?></option>
 						<option value="checked" <?php selected( 'checked', $consent_default_state ); ?>><?php esc_html_e( 'Checked', 'cartbay-abandoned-cart-recovery-for-woocommerce' ); ?></option>
 					</select>
 					<p class="description"><?php esc_html_e( 'EU/UK stores should keep this unchecked to comply with GDPR. Stores selling only where opt-out is allowed (for example, the US) may switch it to Checked.', 'cartbay-abandoned-cart-recovery-for-woocommerce' ); ?></p>
-					<p class="description">
-						<?php
-						echo esc_html(
-							'checked' === $suggested_consent
-								? __( 'Suggested from your store country: Checked. Choose Unchecked if you also sell to shoppers in the EU, UK or other countries that require opt-in consent.', 'cartbay-abandoned-cart-recovery-for-woocommerce' )
-								: __( 'Suggested from your store country: Unchecked, because your country requires opt-in consent.', 'cartbay-abandoned-cart-recovery-for-woocommerce' )
-						);
-						?>
-					</p>
 				</td>
 			</tr>
 			<tr>
@@ -453,7 +439,6 @@ class WizardController {
 				$settings['consent_default_state'] = Settings::normalize_consent_default_state( $consent_default_state );
 				$settings['abandonment_timeout']   = Settings::clamp_abandonment_timeout( wp_unslash( $_POST['cartbay_abandonment_timeout'] ?? Settings::ABANDONMENT_TIMEOUT_DEFAULT ) ); // phpcs:ignore WordPress.Security.NonceVerification, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce verified in render(); value clamped to an integer range by clamp_abandonment_timeout().
 				update_option( 'cartbay_settings', $settings );
-				update_option( 'cartbay_consent_default_chosen', true, false );
 
 				$existing_campaign = get_option( 'cartbay_campaign_settings', array() );
 				// phpcs:ignore WordPress.Security.NonceVerification -- nonce verified in render().

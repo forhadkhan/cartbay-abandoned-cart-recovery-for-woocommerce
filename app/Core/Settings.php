@@ -99,43 +99,6 @@ class Settings {
 	}
 
 	/**
-	 * Suggest a consent checkbox default for the store's base country.
-	 *
-	 * Countries whose law requires opt-in consent for marketing email (the EU and
-	 * EEA, the UK, Switzerland, Canada, Australia, New Zealand, Brazil, Japan,
-	 * South Korea) suggest 'unchecked'. Everywhere else suggests 'checked'. This is
-	 * only a setup-wizard suggestion that the merchant can change. It is based on
-	 * where the store is, not where each shopper lives.
-	 *
-	 * @since 1.1.5
-	 *
-	 * @param string $country Two-letter store base country code.
-	 *
-	 * @return string Either 'checked' or 'unchecked'.
-	 */
-	public static function suggest_consent_default_state( string $country ): string {
-		$country = strtoupper( $country );
-
-		if ( '' === $country ) {
-			return 'unchecked';
-		}
-
-		// EU, EEA, UK, Switzerland, Canada, Australia, New Zealand, Brazil, Japan, South Korea.
-		$strict = explode( ' ', 'AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE IS LI NO GB CH CA AU NZ BR JP KR' );
-
-		/**
-		 * Filter the country codes that get an unchecked consent suggestion.
-		 *
-		 * @since 1.1.5
-		 *
-		 * @param string[] $strict Two-letter country codes.
-		 */
-		$strict = (array) apply_filters( 'cartbay_consent_strict_countries', $strict );
-
-		return in_array( $country, $strict, true ) ? 'unchecked' : 'checked';
-	}
-
-	/**
 	 * Determine whether checkout capture is enabled.
 	 *
 	 * @since 1.0.0

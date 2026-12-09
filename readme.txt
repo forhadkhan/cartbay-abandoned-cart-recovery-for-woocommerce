@@ -185,7 +185,6 @@ To regenerate the compiled assets from source, run these commands in the plugin 
 
 = 1.1.5 =
 * Updated: tested with WordPress 7.2.
-* Improved: the setup wizard now suggests the consent checkbox default from your store country: unchecked where opt-in consent is required (EU, UK and similar), checked elsewhere. You can change it.
 * Improved: the recovery sequence settings and the setup wizard now say that the shortest delay is 15 minutes.
 * Fixed: the "No SMTP plugin detected" warning no longer shows twice on the setup wizard's email step.
 * Fixed: the consent answer no longer appears on the order confirmation page or in customer emails.

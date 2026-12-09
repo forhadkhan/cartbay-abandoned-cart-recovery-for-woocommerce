@@ -127,34 +127,4 @@ class SettingsTest extends TestCase {
 			);
 		}
 	}
-
-	/**
-	 * Countries that require opt-in consent get an unchecked suggestion.
-	 *
-	 * @since 1.1.5
-	 *
-	 * @return void
-	 */
-	public function test_strict_countries_suggest_unchecked(): void {
-		Monkey\Filters\expectApplied( 'cartbay_consent_strict_countries' )->andReturnFirstArg();
-
-		foreach ( array( 'DE', 'FR', 'GB', 'CH', 'CA', 'AU', 'BR', 'no', '' ) as $country ) {
-			$this->assertSame( 'unchecked', Settings::suggest_consent_default_state( $country ), $country );
-		}
-	}
-
-	/**
-	 * Other countries get a checked suggestion.
-	 *
-	 * @since 1.1.5
-	 *
-	 * @return void
-	 */
-	public function test_other_countries_suggest_checked(): void {
-		Monkey\Filters\expectApplied( 'cartbay_consent_strict_countries' )->andReturnFirstArg();
-
-		foreach ( array( 'US', 'BD', 'IN', 'MX', 'us' ) as $country ) {
-			$this->assertSame( 'checked', Settings::suggest_consent_default_state( $country ), $country );
-		}
-	}
 }
