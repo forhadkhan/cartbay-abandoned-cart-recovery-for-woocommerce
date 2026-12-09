@@ -135,28 +135,43 @@ class SessionRepository {
 	public function get_inactive_captured( int $timeout_minutes ): array {
 		$cutoff = time() - ( absint( $timeout_minutes ) * MINUTE_IN_SECONDS );
 
-		// phpcs:disable WordPress.DB.SlowDBQuery.slow_db_query_meta_key, WordPress.DB.SlowDBQuery.slow_db_query_meta_value, WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- WC CRUD lookup by CartBay-owned activity timestamp.
-		$orders = $this->query_orders(
-			array(
-				'status'       => array( 'wc-cartbay-captured' ),
-				'meta_key'     => '_cartbay_last_activity_at',
-				'meta_value'   => $cutoff,
-				'meta_compare' => '<',
-				'meta_type'    => 'NUMERIC',
-				// Sessions whose shopper already ordered stay captured; skip them so
-				// they cannot fill the batch and starve real abandonments.
-				'meta_query'   => array(
-					array(
-						'key'     => '_cartbay_ordered_order_id',
-						'compare' => 'NOT EXISTS',
-					),
-				),
-				'limit'        => 100,
-			)
-		);
-		// phpcs:enable WordPress.DB.SlowDBQuery.slow_db_query_meta_key, WordPress.DB.SlowDBQuery.slow_db_query_meta_value, WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+		$found      = array();
+		$page       = 1;
+		$batch_size = 0;
+		$found_size = 0;
 
-		return $orders;
+		// Sessions whose shopper already ordered stay captured; skip them so they
+		// cannot fill the batch and starve real abandonments. Filtered here rather
+		// than with meta_query, which legacy post storage ignores.
+		do {
+			// phpcs:disable WordPress.DB.SlowDBQuery.slow_db_query_meta_key, WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- WC CRUD lookup by CartBay-owned activity timestamp.
+			$batch = $this->query_orders(
+				array(
+					'status'       => array( 'wc-cartbay-captured' ),
+					'meta_key'     => '_cartbay_last_activity_at',
+					'meta_value'   => $cutoff,
+					'meta_compare' => '<',
+					'meta_type'    => 'NUMERIC',
+					'orderby'      => 'ID',
+					'order'        => 'ASC',
+					'limit'        => 100,
+					'paged'        => $page,
+				)
+			);
+			// phpcs:enable WordPress.DB.SlowDBQuery.slow_db_query_meta_key, WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+
+			foreach ( $batch as $order ) {
+				if ( '' === (string) $order->get_meta( '_cartbay_ordered_order_id' ) ) {
+					$found[] = $order;
+				}
+			}
+
+			$batch_size = count( $batch );
+			$found_size = count( $found );
+			++$page;
+		} while ( $batch_size >= 100 && $found_size < 100 && $page <= 20 );
+
+		return array_slice( $found, 0, 100 );
 	}
 
 	/**
