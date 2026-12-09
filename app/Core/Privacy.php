@@ -8,6 +8,7 @@
 namespace WPAnchorBay\CartBay\Core;
 
 use WC_Order;
+use WPAnchorBay\CartBay\Utils\TokenHelper;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -34,6 +35,7 @@ class Privacy {
 		'wc-cartbay-abandoned',
 		'wc-cartbay-recovered',
 		'wc-cartbay-expired',
+		'wc-cartbay-suppress',
 	);
 
 	/**
@@ -144,12 +146,34 @@ class Privacy {
 			++$removed;
 		}
 
+		// The hashed unsubscribe record is kept on purpose so the opt-out is still honoured.
+		$retained = $removed > 0 && $this->has_suppression_record( $email_address );
+
 		return array(
 			'items_removed'  => $removed > 0,
-			'items_retained' => false,
-			'messages'       => array(),
+			'items_retained' => $retained,
+			'messages'       => $retained ? array( __( 'CartBay kept a one-way hash of this email address so the shopper stays unsubscribed. It contains no readable personal data.', 'cartbay-abandoned-cart-recovery-for-woocommerce' ) ) : array(),
 			'done'           => count( $sessions ) < self::BATCH_SIZE,
 		);
+	}
+
+	/**
+	 * Whether an unsubscribe suppression record exists for an email address.
+	 *
+	 * @since 1.1.5
+	 *
+	 * @param string $email_address Email address.
+	 *
+	 * @return bool True when a hashed suppression record exists.
+	 */
+	private function has_suppression_record( string $email_address ): bool {
+		$email = sanitize_email( $email_address );
+
+		if ( '' === $email ) {
+			return false;
+		}
+
+		return (bool) get_page_by_path( TokenHelper::hash_email( $email ), OBJECT, 'cartbay_suppressed' );
 	}
 
 	/**
@@ -165,7 +189,7 @@ class Privacy {
 		}
 
 		$content = wp_kses_post(
-			__( 'When a shopper checks the CartBay consent box at checkout, this site stores their email address, a snapshot of their cart, the checkout source, and timestamps so it can send recovery reminders if the cart is left behind. This data is stored on this site using WooCommerce-native records and is used only to send those recovery emails. Shoppers can withdraw consent by unchecking the box, and every recovery email includes an unsubscribe link. Stored data is removed automatically after the configured retention period.', 'cartbay-abandoned-cart-recovery-for-woocommerce' )
+			__( 'When a shopper checks the CartBay consent box at checkout, this site stores their email address, a snapshot of their cart, the checkout source, and timestamps so it can send recovery reminders if the cart is left behind. This data is stored on this site using WooCommerce-native records and is used only to send those recovery emails. Shoppers can withdraw consent by unchecking the box, and every recovery email includes an unsubscribe link. Data for carts that were not recovered is removed automatically after the configured retention period. When a cart is recovered, its record stays with the order. If a shopper unsubscribes, a one-way hash of their email address is kept so they are not emailed again.', 'cartbay-abandoned-cart-recovery-for-woocommerce' )
 		);
 
 		wp_add_privacy_policy_content(

@@ -241,19 +241,18 @@ class AnalyticsService {
 	 * @return array<string, mixed> Query arguments.
 	 */
 	private function period_query_args( array $statuses, string $meta_key, int $since_timestamp ): array {
+		// meta_key/meta_value rather than meta_query: legacy post storage ignores meta_query.
+		// phpcs:disable WordPress.DB.SlowDBQuery.slow_db_query_meta_key, WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- bounding the result set in SQL is the point; the alternative is scanning every session.
 		return array(
-			'status'     => $statuses,
-			'orderby'    => 'ID',
-			'order'      => 'ASC',
-			'meta_query' => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- bounding the result set in SQL is the point; the alternative is scanning every session.
-				array(
-					'key'     => $meta_key,
-					'value'   => $since_timestamp,
-					'compare' => '>=',
-					'type'    => 'NUMERIC',
-				),
-			),
+			'status'       => $statuses,
+			'orderby'      => 'ID',
+			'order'        => 'ASC',
+			'meta_key'     => $meta_key,
+			'meta_value'   => $since_timestamp,
+			'meta_compare' => '>=',
+			'meta_type'    => 'NUMERIC',
 		);
+		// phpcs:enable WordPress.DB.SlowDBQuery.slow_db_query_meta_key, WordPress.DB.SlowDBQuery.slow_db_query_meta_value
 	}
 
 	/**

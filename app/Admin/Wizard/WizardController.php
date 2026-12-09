@@ -236,7 +236,9 @@ class WizardController {
 					<?php $this->render_help_tip( __( 'Sets whether the checkout consent checkbox starts checked or unchecked. CartBay only captures a shopper\'s email and cart while this box is checked.', 'cartbay-abandoned-cart-recovery-for-woocommerce' ) ); ?>
 				</th>
 				<td>
-					<?php $consent_default_state = ( isset( $settings['consent_default_state'] ) && 'checked' === $settings['consent_default_state'] ) ? 'checked' : 'unchecked'; ?>
+					<?php
+					$consent_default_state = ( isset( $settings['consent_default_state'] ) && 'checked' === $settings['consent_default_state'] ) ? 'checked' : 'unchecked';
+					?>
 					<select name="cartbay_consent_default_state" id="cartbay_consent_default_state">
 						<option value="unchecked" <?php selected( 'unchecked', $consent_default_state ); ?>><?php esc_html_e( 'Unchecked (recommended)', 'cartbay-abandoned-cart-recovery-for-woocommerce' ); ?></option>
 						<option value="checked" <?php selected( 'checked', $consent_default_state ); ?>><?php esc_html_e( 'Checked', 'cartbay-abandoned-cart-recovery-for-woocommerce' ); ?></option>
@@ -287,7 +289,7 @@ class WizardController {
 							</div>
 						<?php endforeach; ?>
 					</div>
-					<p class="description"><?php esc_html_e( 'These starter intervals control when each recovery email is sent after the cart becomes abandoned. You can refine message focus and coupons later in CartBay settings.', 'cartbay-abandoned-cart-recovery-for-woocommerce' ); ?></p>
+					<p class="description"><?php esc_html_e( 'These starter intervals control when each recovery email is sent after the cart becomes abandoned. You can refine message focus and coupons later in CartBay settings. The shortest delay is 15 minutes, and each email waits at least 15 minutes after the one before.', 'cartbay-abandoned-cart-recovery-for-woocommerce' ); ?></p>
 				</td>
 			</tr>
 		</table>

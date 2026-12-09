@@ -147,6 +147,7 @@ class RecoverySequenceSection extends AbstractSettingsSection {
 			echo '<option value="days"' . selected( 'days', $delay_parts['unit'], false ) . '>' . esc_html__( 'days', 'cartbay-abandoned-cart-recovery-for-woocommerce' ) . '</option>';
 			echo '</select>';
 			echo '</div>';
+			echo '<p class="description">' . esc_html__( 'Shortest delay: 15 minutes. Each email waits at least 15 minutes after the one before it.', 'cartbay-abandoned-cart-recovery-for-woocommerce' ) . '</p>';
 			echo '<p class="description cartbay-sequence-summary"><strong>' . esc_html__( 'Sends after:', 'cartbay-abandoned-cart-recovery-for-woocommerce' ) . '</strong> <span class="cartbay-sequence-summary__value">' . esc_html( SequenceSettings::format_delay( absint( $step['delay_minutes'] ?? 0 ) ) ) . '</span></p>';
 			echo '</div>';
 

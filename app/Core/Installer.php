@@ -53,6 +53,12 @@ class Installer {
 			return;
 		}
 
+		// Action Scheduler boots on `init` priority 1, before WooCommerce registers
+		// its order types. Wait for the later `init` pass rather than querying orders early.
+		if ( class_exists( 'WooCommerce' ) && 0 === did_action( 'woocommerce_after_register_post_type' ) ) {
+			return;
+		}
+
 		self::maybe_upgrade_campaign_settings();
 		self::maybe_upgrade_template_content();
 		self::maybe_upgrade_capture_setting();

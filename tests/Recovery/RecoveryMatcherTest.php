@@ -228,20 +228,21 @@ class RecoveryMatcherTest extends TestCase {
 	 * @return void
 	 */
 	public function test_inactive_query_excludes_ordered_sessions(): void {
+		$ordered = Mockery::mock( 'WC_Order' );
+		$ordered->shouldReceive( 'get_meta' )->with( '_cartbay_ordered_order_id' )->andReturn( '55' );
+
+		$open = Mockery::mock( 'WC_Order' );
+		$open->shouldReceive( 'get_meta' )->with( '_cartbay_ordered_order_id' )->andReturn( '' );
+
 		Functions\expect( 'wc_get_orders' )
 			->once()
 			->with(
 				Mockery::on(
-					static fn( $args ) => array(
-						array(
-							'key'     => '_cartbay_ordered_order_id',
-							'compare' => 'NOT EXISTS',
-						),
-					) === $args['meta_query']
+					static fn( $args ) => ! isset( $args['meta_query'] ) && 'wc-cartbay-captured' === $args['status'][0]
 				)
 			)
-			->andReturn( array() );
+			->andReturn( array( $ordered, $open ) );
 
-		$this->assertSame( array(), ( new SessionRepository() )->get_inactive_captured( 30 ) );
+		$this->assertSame( array( $open ), ( new SessionRepository() )->get_inactive_captured( 30 ) );
 	}
 }

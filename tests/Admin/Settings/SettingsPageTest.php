@@ -64,13 +64,14 @@ class SettingsPageTest extends TestCase {
 	}
 
 	/**
-	 * The warning should render on the wizard's Email Delivery step.
+	 * The global warning should not render on the wizard's Email Delivery step,
+	 * because that step already shows its own inline notice.
 	 *
-	 * @since 1.0.0
+	 * @since 1.1.5
 	 *
 	 * @return void
 	 */
-	public function test_warning_shows_on_wizard_email_step(): void {
+	public function test_warning_hidden_on_wizard_email_step(): void {
 		$_GET = array(
 			'page' => 'cartbay-wizard',
 			'step' => '3',
@@ -78,19 +79,19 @@ class SettingsPageTest extends TestCase {
 
 		$html = $this->render_smtp_warning( $this->undelivered_environment() );
 
-		self::assertStringContainsString( 'No SMTP plugin detected.', $html );
+		self::assertSame( '', $html );
 	}
 
 	/**
-	 * The warning should not render on the wizard's other steps, since those
-	 * steps don't need a duplicate of the Email Delivery step's own notice.
+	 * The warning should not render on any wizard step, since the Email Delivery
+	 * step shows its own notice and the other steps don't need one.
 	 *
 	 * @since 1.0.0
 	 *
 	 * @return void
 	 */
 	public function test_warning_hidden_on_other_wizard_steps(): void {
-		foreach ( array( '1', '2', '4' ) as $step ) {
+		foreach ( array( '1', '2', '3', '4' ) as $step ) {
 			$_GET = array(
 				'page' => 'cartbay-wizard',
 				'step' => $step,
@@ -119,42 +120,6 @@ class SettingsPageTest extends TestCase {
 		$html = $this->render_smtp_warning( $this->undelivered_environment(), true );
 
 		self::assertSame( '', $html );
-	}
-
-	/**
-	 * When Pro injects its own wizard step via `cartbay_wizard_steps`, the
-	 * Email Delivery step shifts position — the gate must follow the step
-	 * key, not a hardcoded step number.
-	 *
-	 * @since 1.0.0
-	 *
-	 * @return void
-	 */
-	public function test_warning_follows_email_step_when_pro_injects_a_license_step(): void {
-		Filters\expectApplied( 'cartbay_wizard_steps' )->once()->andReturnUsing(
-			static function ( array $steps ): array {
-				// Mirrors cartbay-pro's LicenseSettings::add_wizard_step(): inserted right after 'welcome'.
-				$with_license = array( 'welcome' => $steps['welcome'] );
-				$with_license['license'] = 'License';
-				foreach ( $steps as $key => $label ) {
-					if ( 'welcome' !== $key ) {
-						$with_license[ $key ] = $label;
-					}
-				}
-
-				return $with_license;
-			}
-		);
-
-		// With the injected step, order is: welcome(1), license(2), consent(3), email(4), launch(5).
-		$_GET = array(
-			'page' => 'cartbay-wizard',
-			'step' => '4',
-		);
-
-		$html = $this->render_smtp_warning( $this->undelivered_environment() );
-
-		self::assertStringContainsString( 'No SMTP plugin detected.', $html );
 	}
 
 	/**

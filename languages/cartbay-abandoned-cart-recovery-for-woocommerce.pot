@@ -2,14 +2,14 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: CartBay - Abandoned Cart Recovery for WooCommerce 1.1.4\n"
+"Project-Id-Version: CartBay - Abandoned Cart Recovery for WooCommerce 1.1.5\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/cartbay-abandoned-cart-recovery-for-woocommerce\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-15T09:45:19+00:00\n"
+"POT-Creation-Date: 2026-12-09T11:16:18+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: cartbay-abandoned-cart-recovery-for-woocommerce\n"
@@ -108,17 +108,17 @@ msgid "Defaults to unchecked so consent is an explicit opt-in (recommended for G
 msgstr ""
 
 #: app/Admin/Settings/CaptureSection.php:83
-#: app/Admin/Wizard/WizardController.php:241
+#: app/Admin/Wizard/WizardController.php:243
 msgid "Unchecked (recommended)"
 msgstr ""
 
 #: app/Admin/Settings/CaptureSection.php:84
-#: app/Admin/Wizard/WizardController.php:242
+#: app/Admin/Wizard/WizardController.php:244
 msgid "Checked"
 msgstr ""
 
 #: app/Admin/Settings/CaptureSection.php:88
-#: app/Admin/Wizard/WizardController.php:249
+#: app/Admin/Wizard/WizardController.php:251
 msgid "Abandonment Timeout (minutes)"
 msgstr ""
 
@@ -301,9 +301,9 @@ msgid "Notification activity summary"
 msgstr ""
 
 #: app/Admin/Settings/NotificationsSection.php:168
-#: app/Admin/Settings/SettingsPage.php:825
-#: app/Admin/Wizard/WizardController.php:349
-#: app/Admin/Wizard/WizardController.php:357
+#: app/Admin/Settings/SettingsPage.php:813
+#: app/Admin/Wizard/WizardController.php:351
+#: app/Admin/Wizard/WizardController.php:359
 msgid "Learn how to set up reliable email delivery"
 msgstr ""
 
@@ -314,7 +314,7 @@ msgid "SMTP delivery detected: %s."
 msgstr ""
 
 #: app/Admin/Settings/NotificationsSection.php:186
-#: app/Admin/Wizard/WizardController.php:339
+#: app/Admin/Wizard/WizardController.php:341
 msgid "A mail delivery plugin appears to be handling delivery."
 msgstr ""
 
@@ -331,7 +331,7 @@ msgid "Email Delivery Test"
 msgstr ""
 
 #: app/Admin/Settings/NotificationsSection.php:197
-#: app/Admin/Wizard/WizardController.php:319
+#: app/Admin/Wizard/WizardController.php:321
 msgid "CartBay hands recovery emails to WordPress and WooCommerce for delivery — it does not send email itself. If sending is unreliable, the fix is your site's mail setup, not CartBay."
 msgstr ""
 
@@ -366,23 +366,23 @@ msgid "WooCommerce → Settings → Emails"
 msgstr ""
 
 #: app/Admin/Settings/NotificationsSection.php:247
-#: app/Admin/Wizard/WizardController.php:363
+#: app/Admin/Wizard/WizardController.php:365
 msgid "Send to:"
 msgstr ""
 
 #: app/Admin/Settings/NotificationsSection.php:248
-#: app/Admin/Wizard/WizardController.php:364
+#: app/Admin/Wizard/WizardController.php:366
 msgid "email@example.com"
 msgstr ""
 
 #: app/Admin/Settings/NotificationsSection.php:250
 #: app/Admin/Settings/SettingsPage.php:475
-#: app/Admin/Wizard/WizardController.php:366
+#: app/Admin/Wizard/WizardController.php:368
 msgid "Send Test Email"
 msgstr ""
 
 #: app/Admin/Settings/NotificationsSection.php:253
-#: app/Admin/Wizard/WizardController.php:369
+#: app/Admin/Wizard/WizardController.php:371
 msgid "Enter an email address and click to send a test email and verify delivery."
 msgstr ""
 
@@ -580,7 +580,7 @@ msgstr ""
 #: app/Admin/Settings/OverviewSection.php:450
 #: app/Admin/Settings/OverviewSection.php:458
 #: app/Admin/Settings/OverviewSection.php:478
-#: app/Core/Privacy.php:225
+#: app/Core/Privacy.php:249
 msgid "Email"
 msgstr ""
 
@@ -588,7 +588,7 @@ msgstr ""
 #: app/Admin/Settings/OverviewSection.php:459
 #: app/Admin/Settings/OverviewSection.php:479
 #: app/Admin/Settings/OverviewSection.php:635
-#: app/Core/Privacy.php:229
+#: app/Core/Privacy.php:253
 msgid "Status"
 msgstr ""
 
@@ -619,7 +619,7 @@ msgid "Show more details"
 msgstr ""
 
 #: app/Admin/Settings/OverviewSection.php:525
-#: app/Core/Privacy.php:233
+#: app/Core/Privacy.php:257
 msgid "Captured"
 msgstr ""
 
@@ -724,40 +724,44 @@ msgstr ""
 
 #: app/Admin/Settings/RecoverySequenceSection.php:145
 #: app/Admin/Settings/SettingsPage.php:481
-#: app/Admin/Wizard/WizardController.php:283
+#: app/Admin/Wizard/WizardController.php:285
 msgid "minutes"
 msgstr ""
 
 #: app/Admin/Settings/RecoverySequenceSection.php:146
 #: app/Admin/Settings/SettingsPage.php:479
-#: app/Admin/Wizard/WizardController.php:284
+#: app/Admin/Wizard/WizardController.php:286
 msgid "hours"
 msgstr ""
 
 #: app/Admin/Settings/RecoverySequenceSection.php:147
 #: app/Admin/Settings/SettingsPage.php:477
-#: app/Admin/Wizard/WizardController.php:285
+#: app/Admin/Wizard/WizardController.php:287
 msgid "days"
 msgstr ""
 
 #: app/Admin/Settings/RecoverySequenceSection.php:150
+msgid "Shortest delay: 15 minutes. Each email waits at least 15 minutes after the one before it."
+msgstr ""
+
+#: app/Admin/Settings/RecoverySequenceSection.php:151
 msgid "Sends after:"
 msgstr ""
 
-#: app/Admin/Settings/RecoverySequenceSection.php:154
+#: app/Admin/Settings/RecoverySequenceSection.php:155
 msgid "Message focus"
 msgstr ""
 
-#: app/Admin/Settings/RecoverySequenceSection.php:165
+#: app/Admin/Settings/RecoverySequenceSection.php:166
 #: app/Admin/Settings/TemplatesSection.php:135
 msgid "Coupon"
 msgstr ""
 
-#: app/Admin/Settings/RecoverySequenceSection.php:169
+#: app/Admin/Settings/RecoverySequenceSection.php:170
 msgid "Include a recovery coupon"
 msgstr ""
 
-#: app/Admin/Settings/RecoverySequenceSection.php:178
+#: app/Admin/Settings/RecoverySequenceSection.php:179
 msgid "CartBay keeps the sequence in order. If a later email is scheduled too close to an earlier one, it will be moved forward automatically."
 msgstr ""
 
@@ -857,15 +861,15 @@ msgstr ""
 msgid "Disable Test Mode"
 msgstr ""
 
-#: app/Admin/Settings/SettingsPage.php:816
+#: app/Admin/Settings/SettingsPage.php:804
 msgid "<strong>An email logging plugin is active, but no SMTP delivery service was detected.</strong> Emails to buyers may not be delivered reliably."
 msgstr ""
 
-#: app/Admin/Settings/SettingsPage.php:818
+#: app/Admin/Settings/SettingsPage.php:806
 msgid "<strong>No SMTP plugin detected.</strong> Without an SMTP service, recovery emails may land in spam. Consider installing an SMTP plugin."
 msgstr ""
 
-#: app/Admin/Settings/SettingsPage.php:821
+#: app/Admin/Settings/SettingsPage.php:809
 msgid "CartBay does not send email itself — this depends on your site's mail setup."
 msgstr ""
 
@@ -1140,7 +1144,7 @@ msgid "Click \"Next\" to get started."
 msgstr ""
 
 #: app/Admin/Wizard/WizardController.php:222
-#: app/Admin/Wizard/WizardController.php:593
+#: app/Admin/Wizard/WizardController.php:595
 msgid "Consent & Timing"
 msgstr ""
 
@@ -1152,96 +1156,96 @@ msgstr ""
 msgid "Sets whether the checkout consent checkbox starts checked or unchecked. CartBay only captures a shopper's email and cart while this box is checked."
 msgstr ""
 
-#: app/Admin/Wizard/WizardController.php:244
+#: app/Admin/Wizard/WizardController.php:246
 msgid "EU/UK stores should keep this unchecked to comply with GDPR. Stores selling only where opt-out is allowed (for example, the US) may switch it to Checked."
 msgstr ""
 
-#: app/Admin/Wizard/WizardController.php:250
+#: app/Admin/Wizard/WizardController.php:252
 msgid "CartBay waits this long after the shopper last interacts with checkout before marking the cart abandoned. Shorter values start recovery sooner; longer values reduce the chance of emailing someone who is still checking out."
 msgstr ""
 
-#: app/Admin/Wizard/WizardController.php:254
+#: app/Admin/Wizard/WizardController.php:256
 msgid "How long before a captured cart is considered abandoned."
 msgstr ""
 
-#: app/Admin/Wizard/WizardController.php:258
+#: app/Admin/Wizard/WizardController.php:260
 msgid "Recovery Email Schedule"
 msgstr ""
 
-#: app/Admin/Wizard/WizardController.php:260
+#: app/Admin/Wizard/WizardController.php:262
 msgid "Recovery email schedule"
 msgstr ""
 
 #. translators: %d: recovery email step number.
-#: app/Admin/Wizard/WizardController.php:273
+#: app/Admin/Wizard/WizardController.php:275
 #, php-format
 msgid "Email %d sends after"
 msgstr ""
 
-#: app/Admin/Wizard/WizardController.php:290
-msgid "These starter intervals control when each recovery email is sent after the cart becomes abandoned. You can refine message focus and coupons later in CartBay settings."
+#: app/Admin/Wizard/WizardController.php:292
+msgid "These starter intervals control when each recovery email is sent after the cart becomes abandoned. You can refine message focus and coupons later in CartBay settings. The shortest delay is 15 minutes, and each email waits at least 15 minutes after the one before."
 msgstr ""
 
-#: app/Admin/Wizard/WizardController.php:317
-#: app/Admin/Wizard/WizardController.php:594
+#: app/Admin/Wizard/WizardController.php:319
+#: app/Admin/Wizard/WizardController.php:596
 msgid "Email Delivery"
 msgstr ""
 
 #. translators: %s: name of the detected mail delivery plugin.
-#: app/Admin/Wizard/WizardController.php:335
+#: app/Admin/Wizard/WizardController.php:337
 #, php-format
 msgid "SMTP delivery detected: %s. Your emails should deliver reliably."
 msgstr ""
 
-#: app/Admin/Wizard/WizardController.php:347
+#: app/Admin/Wizard/WizardController.php:349
 msgid "An email logging plugin is active, but no SMTP delivery service was detected."
 msgstr ""
 
-#: app/Admin/Wizard/WizardController.php:348
+#: app/Admin/Wizard/WizardController.php:350
 msgid "Emails to buyers may not be delivered reliably."
 msgstr ""
 
-#: app/Admin/Wizard/WizardController.php:355
+#: app/Admin/Wizard/WizardController.php:357
 msgid "No SMTP plugin detected."
 msgstr ""
 
-#: app/Admin/Wizard/WizardController.php:356
+#: app/Admin/Wizard/WizardController.php:358
 msgid "Without an SMTP service, recovery emails may land in spam. Consider installing an SMTP plugin."
 msgstr ""
 
-#: app/Admin/Wizard/WizardController.php:384
+#: app/Admin/Wizard/WizardController.php:386
 msgid "Launch CartBay"
 msgstr ""
 
-#: app/Admin/Wizard/WizardController.php:387
+#: app/Admin/Wizard/WizardController.php:389
 msgid "Enable Recovery Emails"
 msgstr ""
 
-#: app/Admin/Wizard/WizardController.php:391
+#: app/Admin/Wizard/WizardController.php:393
 msgid "Start sending recovery emails to abandoned carts"
 msgstr ""
 
-#: app/Admin/Wizard/WizardController.php:396
+#: app/Admin/Wizard/WizardController.php:398
 msgid "You can change this and other settings later from the CartBay Settings page."
 msgstr ""
 
-#: app/Admin/Wizard/WizardController.php:571
+#: app/Admin/Wizard/WizardController.php:573
 msgid "The first recovery email should arrive while the shopper still remembers the cart. Use a shorter delay for a quick reminder without discounting too early."
 msgstr ""
 
-#: app/Admin/Wizard/WizardController.php:572
+#: app/Admin/Wizard/WizardController.php:574
 msgid "The second email gives shoppers time to compare options before following up. Use this interval to avoid making the sequence feel too aggressive."
 msgstr ""
 
-#: app/Admin/Wizard/WizardController.php:573
+#: app/Admin/Wizard/WizardController.php:575
 msgid "The final email is the later reminder and usually carries the strongest recovery message. A longer delay keeps it from feeling repetitive."
 msgstr ""
 
-#: app/Admin/Wizard/WizardController.php:592
+#: app/Admin/Wizard/WizardController.php:594
 msgid "Welcome"
 msgstr ""
 
-#: app/Admin/Wizard/WizardController.php:595
+#: app/Admin/Wizard/WizardController.php:597
 msgid "Launch"
 msgstr ""
 
@@ -1318,8 +1322,8 @@ msgstr ""
 msgid "Test flow triggered. Email will arrive in ~30 seconds."
 msgstr ""
 
-#: app/Core/CheckoutFields.php:61
-#: app/Core/Installer.php:119
+#: app/Core/CheckoutFields.php:62
+#: app/Core/Installer.php:125
 msgid "Save my email to recover my cart if I leave."
 msgstr ""
 
@@ -1333,31 +1337,31 @@ msgstr ""
 msgid "CartBay could not resolve the service \"%s\"."
 msgstr ""
 
-#: app/Core/Installer.php:164
+#: app/Core/Installer.php:170
 #: app/Email/CartBay_Email_Recovery_1.php:36
 msgid "<p>Hi there,</p><p>You were close to checking out, so we saved your cart for you.</p><p>Come back while everything is still fresh and finish your order in just a few clicks.</p>"
 msgstr ""
 
-#: app/Core/Installer.php:165
-#: app/Core/Installer.php:285
+#: app/Core/Installer.php:171
+#: app/Core/Installer.php:291
 #: app/Email/CartBay_Email_Recovery_1.php:32
 msgid "[{site_title}] You left something in your cart"
 msgstr ""
 
-#: app/Core/Installer.php:166
-#: app/Core/Installer.php:286
+#: app/Core/Installer.php:172
+#: app/Core/Installer.php:292
 #: app/Email/CartBay_Email_Recovery_1.php:33
 msgid "You left something behind"
 msgstr ""
 
-#: app/Core/Installer.php:167
-#: app/Core/Installer.php:287
+#: app/Core/Installer.php:173
+#: app/Core/Installer.php:293
 #: app/Email/CartBay_Email_Recovery_1.php:34
 msgid "Pick up where you left off before your cart goes cold."
 msgstr ""
 
-#: app/Core/Installer.php:168
-#: app/Core/Installer.php:288
+#: app/Core/Installer.php:174
+#: app/Core/Installer.php:294
 #: app/Email/CartBay_Email_Recovery_1.php:35
 #: templates/emails/recovery-email-1.php:31
 #: templates/emails/recovery-email-2.php:31
@@ -1365,60 +1369,60 @@ msgstr ""
 msgid "Return to My Cart"
 msgstr ""
 
-#: app/Core/Installer.php:173
+#: app/Core/Installer.php:179
 #: app/Email/CartBay_Email_Recovery_2.php:36
 msgid "<p>Still thinking it over?</p><p>Your cart is still waiting for you, and checkout only takes a moment.</p><p>If anything was getting in the way, this is a great time to jump back in and complete your order.</p>"
 msgstr ""
 
-#: app/Core/Installer.php:174
-#: app/Core/Installer.php:292
+#: app/Core/Installer.php:180
+#: app/Core/Installer.php:298
 #: app/Email/CartBay_Email_Recovery_2.php:32
 msgid "[{site_title}] Your cart is waiting for you"
 msgstr ""
 
-#: app/Core/Installer.php:175
-#: app/Core/Installer.php:293
+#: app/Core/Installer.php:181
+#: app/Core/Installer.php:299
 #: app/Email/CartBay_Email_Recovery_2.php:33
 msgid "Still thinking about it?"
 msgstr ""
 
-#: app/Core/Installer.php:176
-#: app/Core/Installer.php:294
+#: app/Core/Installer.php:182
+#: app/Core/Installer.php:300
 #: app/Email/CartBay_Email_Recovery_2.php:34
 msgid "Your saved cart is ready whenever you are."
 msgstr ""
 
-#: app/Core/Installer.php:177
-#: app/Core/Installer.php:295
+#: app/Core/Installer.php:183
+#: app/Core/Installer.php:301
 #: app/Email/CartBay_Email_Recovery_2.php:35
 msgid "Complete My Order"
 msgstr ""
 
-#: app/Core/Installer.php:182
+#: app/Core/Installer.php:188
 #: app/Email/CartBay_Email_Recovery_3.php:36
 msgid "<p>This is your last chance to complete your order.</p><p>Your cart is still saved and ready for you. If you still want these items, now is the best time to come back.</p>"
 msgstr ""
 
-#: app/Core/Installer.php:183
-#: app/Core/Installer.php:299
+#: app/Core/Installer.php:189
+#: app/Core/Installer.php:305
 #: app/Email/CartBay_Email_Recovery_3.php:32
 msgid "[{site_title}] Last chance to complete your order"
 msgstr ""
 
-#: app/Core/Installer.php:184
-#: app/Core/Installer.php:300
+#: app/Core/Installer.php:190
+#: app/Core/Installer.php:306
 #: app/Email/CartBay_Email_Recovery_3.php:33
 msgid "Your cart is still here"
 msgstr ""
 
-#: app/Core/Installer.php:185
-#: app/Core/Installer.php:301
+#: app/Core/Installer.php:191
+#: app/Core/Installer.php:307
 #: app/Email/CartBay_Email_Recovery_3.php:34
 msgid "A final reminder to finish checking out before your cart expires."
 msgstr ""
 
-#: app/Core/Installer.php:186
-#: app/Core/Installer.php:302
+#: app/Core/Installer.php:192
+#: app/Core/Installer.php:308
 #: app/Email/CartBay_Email_Recovery_3.php:35
 msgid "Claim My Cart"
 msgstr ""
@@ -1514,54 +1518,58 @@ msgstr[1] ""
 msgid "SAVE10"
 msgstr ""
 
-#: app/Core/Plugin.php:1083
+#: app/Core/Plugin.php:1086
 msgid "You have been unsubscribed from cart recovery emails."
 msgstr ""
 
-#: app/Core/Plugin.php:1087
+#: app/Core/Plugin.php:1090
 msgid "Invalid unsubscribe link."
 msgstr ""
 
-#: app/Core/Plugin.php:1091
+#: app/Core/Plugin.php:1094
 msgid "Too many unsubscribe attempts. Please wait a moment and try again."
 msgstr ""
 
-#: app/Core/Plugin.php:1098
+#: app/Core/Plugin.php:1101
 msgid "This cart recovery link has expired. Please add items to your cart again."
 msgstr ""
 
-#: app/Core/Plugin.php:1102
+#: app/Core/Plugin.php:1105
 msgid "Invalid cart recovery link."
 msgstr ""
 
-#: app/Core/Plugin.php:1106
+#: app/Core/Plugin.php:1109
 msgid "Too many cart recovery attempts. Please wait a moment and try again."
 msgstr ""
 
-#: app/Core/Plugin.php:1110
+#: app/Core/Plugin.php:1113
 #: app/Recovery/RestoreService.php:469
 msgid "We could not restore the items from this recovery link. Please add them to your cart again."
 msgstr ""
 
-#: app/Core/Privacy.php:70
-#: app/Core/Privacy.php:88
-#: app/Core/Privacy.php:112
+#: app/Core/Privacy.php:72
+#: app/Core/Privacy.php:90
+#: app/Core/Privacy.php:114
 msgid "CartBay Abandoned Cart Sessions"
 msgstr ""
 
-#: app/Core/Privacy.php:168
-msgid "When a shopper checks the CartBay consent box at checkout, this site stores their email address, a snapshot of their cart, the checkout source, and timestamps so it can send recovery reminders if the cart is left behind. This data is stored on this site using WooCommerce-native records and is used only to send those recovery emails. Shoppers can withdraw consent by unchecking the box, and every recovery email includes an unsubscribe link. Stored data is removed automatically after the configured retention period."
+#: app/Core/Privacy.php:155
+msgid "CartBay kept a one-way hash of this email address so the shopper stays unsubscribed. It contains no readable personal data."
 msgstr ""
 
-#: app/Core/Privacy.php:237
+#: app/Core/Privacy.php:192
+msgid "When a shopper checks the CartBay consent box at checkout, this site stores their email address, a snapshot of their cart, the checkout source, and timestamps so it can send recovery reminders if the cart is left behind. This data is stored on this site using WooCommerce-native records and is used only to send those recovery emails. Shoppers can withdraw consent by unchecking the box, and every recovery email includes an unsubscribe link. Data for carts that were not recovered is removed automatically after the configured retention period. When a cart is recovered, its record stays with the order. If a shopper unsubscribes, a one-way hash of their email address is kept so they are not emailed again."
+msgstr ""
+
+#: app/Core/Privacy.php:261
 msgid "Checkout source"
 msgstr ""
 
-#: app/Core/Privacy.php:241
+#: app/Core/Privacy.php:265
 msgid "Cart items stored"
 msgstr ""
 
-#: app/Core/Privacy.php:245
+#: app/Core/Privacy.php:269
 msgid "Cart total"
 msgstr ""
 

@@ -142,9 +142,9 @@ class RestoreService {
 
 		$this->record_restore_result( $session->get_id(), $results, $cart_was_empty );
 
-		// Pre-fill the checkout billing email from the restored session.
+		// Pre-fill the checkout billing email for a guest who has none yet, so a shared link cannot replace another person's email.
 		$session_email = $session->get_billing_email();
-		if ( ! empty( $session_email ) && function_exists( 'WC' ) && WC()->customer ) {
+		if ( ! empty( $session_email ) && function_exists( 'WC' ) && WC()->customer && ! is_user_logged_in() && '' === (string) WC()->customer->get_billing_email() ) {
 			WC()->customer->set_billing_email( $session_email );
 		}
 
