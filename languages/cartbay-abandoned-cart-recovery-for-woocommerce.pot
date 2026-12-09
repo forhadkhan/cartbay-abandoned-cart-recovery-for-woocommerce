@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-09T10:43:04+00:00\n"
+"POT-Creation-Date: 2026-12-09T10:56:23+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: cartbay-abandoned-cart-recovery-for-woocommerce\n"
@@ -580,7 +580,7 @@ msgstr ""
 #: app/Admin/Settings/OverviewSection.php:450
 #: app/Admin/Settings/OverviewSection.php:458
 #: app/Admin/Settings/OverviewSection.php:478
-#: app/Core/Privacy.php:225
+#: app/Core/Privacy.php:249
 msgid "Email"
 msgstr ""
 
@@ -588,7 +588,7 @@ msgstr ""
 #: app/Admin/Settings/OverviewSection.php:459
 #: app/Admin/Settings/OverviewSection.php:479
 #: app/Admin/Settings/OverviewSection.php:635
-#: app/Core/Privacy.php:229
+#: app/Core/Privacy.php:253
 msgid "Status"
 msgstr ""
 
@@ -619,7 +619,7 @@ msgid "Show more details"
 msgstr ""
 
 #: app/Admin/Settings/OverviewSection.php:525
-#: app/Core/Privacy.php:233
+#: app/Core/Privacy.php:257
 msgid "Captured"
 msgstr ""
 
@@ -1526,54 +1526,58 @@ msgstr[1] ""
 msgid "SAVE10"
 msgstr ""
 
-#: app/Core/Plugin.php:1083
+#: app/Core/Plugin.php:1086
 msgid "You have been unsubscribed from cart recovery emails."
 msgstr ""
 
-#: app/Core/Plugin.php:1087
+#: app/Core/Plugin.php:1090
 msgid "Invalid unsubscribe link."
 msgstr ""
 
-#: app/Core/Plugin.php:1091
+#: app/Core/Plugin.php:1094
 msgid "Too many unsubscribe attempts. Please wait a moment and try again."
 msgstr ""
 
-#: app/Core/Plugin.php:1098
+#: app/Core/Plugin.php:1101
 msgid "This cart recovery link has expired. Please add items to your cart again."
 msgstr ""
 
-#: app/Core/Plugin.php:1102
+#: app/Core/Plugin.php:1105
 msgid "Invalid cart recovery link."
 msgstr ""
 
-#: app/Core/Plugin.php:1106
+#: app/Core/Plugin.php:1109
 msgid "Too many cart recovery attempts. Please wait a moment and try again."
 msgstr ""
 
-#: app/Core/Plugin.php:1110
+#: app/Core/Plugin.php:1113
 #: app/Recovery/RestoreService.php:469
 msgid "We could not restore the items from this recovery link. Please add them to your cart again."
 msgstr ""
 
-#: app/Core/Privacy.php:70
-#: app/Core/Privacy.php:88
-#: app/Core/Privacy.php:112
+#: app/Core/Privacy.php:72
+#: app/Core/Privacy.php:90
+#: app/Core/Privacy.php:114
 msgid "CartBay Abandoned Cart Sessions"
 msgstr ""
 
-#: app/Core/Privacy.php:168
-msgid "When a shopper checks the CartBay consent box at checkout, this site stores their email address, a snapshot of their cart, the checkout source, and timestamps so it can send recovery reminders if the cart is left behind. This data is stored on this site using WooCommerce-native records and is used only to send those recovery emails. Shoppers can withdraw consent by unchecking the box, and every recovery email includes an unsubscribe link. Stored data is removed automatically after the configured retention period."
+#: app/Core/Privacy.php:155
+msgid "CartBay kept a one-way hash of this email address so the shopper stays unsubscribed. It contains no readable personal data."
 msgstr ""
 
-#: app/Core/Privacy.php:237
+#: app/Core/Privacy.php:192
+msgid "When a shopper checks the CartBay consent box at checkout, this site stores their email address, a snapshot of their cart, the checkout source, and timestamps so it can send recovery reminders if the cart is left behind. This data is stored on this site using WooCommerce-native records and is used only to send those recovery emails. Shoppers can withdraw consent by unchecking the box, and every recovery email includes an unsubscribe link. Data for carts that were not recovered is removed automatically after the configured retention period. When a cart is recovered, its record stays with the order. If a shopper unsubscribes, a one-way hash of their email address is kept so they are not emailed again."
+msgstr ""
+
+#: app/Core/Privacy.php:261
 msgid "Checkout source"
 msgstr ""
 
-#: app/Core/Privacy.php:241
+#: app/Core/Privacy.php:265
 msgid "Cart items stored"
 msgstr ""
 
-#: app/Core/Privacy.php:245
+#: app/Core/Privacy.php:269
 msgid "Cart total"
 msgstr ""
 
