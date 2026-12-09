@@ -189,6 +189,10 @@ To regenerate the compiled assets from source, run these commands in the plugin 
 * Improved: the recovery sequence settings and the setup wizard now say that the shortest delay is 15 minutes.
 * Fixed: the "No SMTP plugin detected" warning no longer shows twice on the setup wizard's email step.
 * Fixed: the consent answer no longer appears on the order confirmation page or in customer emails.
+* Fixed: the WordPress personal data eraser and exporter now include shoppers who unsubscribed.
+* Fixed: opening a recovery link no longer replaces the email already set at checkout for a logged-in customer or a guest who has one.
+* Fixed: unsubscribing no longer lets a recovered cart's record be pruned, and the data retention setting is kept between 7 and 90 days.
+* Improved: the suggested privacy policy text now describes how recovered carts and unsubscribe records are kept.
 
 = 1.1.4 =
 * Updated: tested with WooCommerce 11.3.
