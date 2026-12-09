@@ -2,11 +2,11 @@
 Contributors: wpanchorbay, forhadkhan, sankarsan, arifac, shuvendushekhar
 Tags: woocommerce abandoned cart, abandoned carts, abandoned cart recovery, recover abandoned cart, follow up emails
 Requires at least: 6.6
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 8.0
 WC requires at least: 9.8
 WC tested up to: 11.3
-Stable tag: 1.1.4
+Stable tag: 1.1.5
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -183,6 +183,10 @@ To regenerate the compiled assets from source, run these commands in the plugin 
 
 == Changelog ==
 
+= 1.1.5 =
+* Updated: tested with WordPress 7.2.
+* Improved: the recovery sequence settings and the setup wizard now say that the shortest delay is 15 minutes.
+
 = 1.1.4 =
 * Updated: tested with WooCommerce 11.3.
 
@@ -223,6 +227,9 @@ To regenerate the compiled assets from source, run these commands in the plugin 
 * Initial release.
 
 == Upgrade Notice ==
+
+= 1.1.5 =
+Tested with WordPress 7.2. Clearer minimum-delay note in the recovery sequence settings.
 
 = 1.1.4 =
 Tested with WooCommerce 11.3.

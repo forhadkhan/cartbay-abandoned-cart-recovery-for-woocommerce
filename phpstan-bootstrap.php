@@ -6,7 +6,7 @@
  */
 
 if ( ! defined( 'CARTBAY_VERSION' ) ) {
-	define( 'CARTBAY_VERSION', '1.1.4' );
+	define( 'CARTBAY_VERSION', '1.1.5' );
 }
 
 if ( ! defined( 'CARTBAY_SLUG' ) ) {
