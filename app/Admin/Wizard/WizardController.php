@@ -287,7 +287,7 @@ class WizardController {
 							</div>
 						<?php endforeach; ?>
 					</div>
-					<p class="description"><?php esc_html_e( 'These starter intervals control when each recovery email is sent after the cart becomes abandoned. You can refine message focus and coupons later in CartBay settings.', 'cartbay-abandoned-cart-recovery-for-woocommerce' ); ?></p>
+					<p class="description"><?php esc_html_e( 'These starter intervals control when each recovery email is sent after the cart becomes abandoned. You can refine message focus and coupons later in CartBay settings. The shortest delay is 15 minutes, and each email waits at least 15 minutes after the one before.', 'cartbay-abandoned-cart-recovery-for-woocommerce' ); ?></p>
 				</td>
 			</tr>
 		</table>
