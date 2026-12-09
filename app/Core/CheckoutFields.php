@@ -35,6 +35,7 @@ class CheckoutFields {
 	public function init(): void {
 		add_action( 'woocommerce_init', array( $this, 'register_marketing_consent_field' ) );
 		add_action( 'woocommerce_blocks_validate_location_contact_fields', array( $this, 'log_marketing_consent_value' ), 10, 3 );
+		add_filter( 'woocommerce_filter_fields_for_order_confirmation', array( $this, 'hide_consent_from_order_confirmation' ), 10, 2 );
 		add_filter( 'woocommerce_get_default_value_for_cartbay/marketing-consent', array( $this, 'get_marketing_consent_default_value' ), 10, 3 );
 	}
 
@@ -79,6 +80,28 @@ class CheckoutFields {
 		// it is not logged: a per-request INFO entry would flood the log and, worse,
 		// force a full log-file rewrite each request. The WARNING above already
 		// surfaces the only failure worth recording.
+	}
+
+	/**
+	 * Keep the consent answer off the order confirmation page and customer emails.
+	 *
+	 * The consent checkbox is internal capture state, not order information, so
+	 * WooCommerce should not print "Save my email ... No" for the shopper. The
+	 * answer stays on the order and in the admin order screen.
+	 *
+	 * @since 1.1.5
+	 *
+	 * @param mixed $show  Whether the field is shown.
+	 * @param mixed $field Field definition.
+	 *
+	 * @return bool Whether the field is shown.
+	 */
+	public function hide_consent_from_order_confirmation( mixed $show, mixed $field ): bool {
+		if ( is_array( $field ) && self::FIELD_ID === ( $field['id'] ?? '' ) ) {
+			return false;
+		}
+
+		return (bool) $show;
 	}
 
 	/**
