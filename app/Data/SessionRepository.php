@@ -368,7 +368,7 @@ class SessionRepository {
 	 */
 	public function prune_expired(): void {
 		$settings       = get_option( 'cartbay_settings', array() );
-		$retention_days = isset( $settings['data_retention_days'] ) ? absint( $settings['data_retention_days'] ) : 30;
+		$retention_days = isset( $settings['data_retention_days'] ) ? max( 7, min( 90, absint( $settings['data_retention_days'] ) ) ) : 30;
 
 		foreach ( $this->get_expired_sessions( $retention_days ) as $order ) {
 			// Cancel any pending recovery email actions for this session. Action

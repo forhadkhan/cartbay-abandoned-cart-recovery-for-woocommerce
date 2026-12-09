@@ -1050,8 +1050,11 @@ class Plugin {
 		}
 
 		// Update session status to suppressed, cancel pending emails.
-		$session->set_status( 'wc-cartbay-suppress' );
-		$session->save();
+		// A recovered session keeps its status so the recovery record is not pruned.
+		if ( in_array( $session->get_status(), array( 'cartbay-captured', 'cartbay-abandoned' ), true ) ) {
+			$session->set_status( 'wc-cartbay-suppress' );
+			$session->save();
+		}
 
 		// Cancel pending email jobs for this session.
 		$this->cancel_pending_email_jobs( $session->get_id() );
