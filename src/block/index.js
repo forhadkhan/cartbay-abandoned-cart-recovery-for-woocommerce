@@ -6,6 +6,7 @@
  */
 
 import apiFetch from '@wordpress/api-fetch';
+import { createWithdrawals } from '../shared/withdrawals';
 
 (function () {
 	'use strict';
@@ -13,6 +14,11 @@ import apiFetch from '@wordpress/api-fetch';
 	var lastCapturedEmail = '';
 	var captureInFlight = false;
 	var prefilledCaptureSent = false;
+
+	// Counts withdrawals, so a capture answered after one is recognised.
+	var withdrawalCount = 0;
+	var refusedEmail = '';
+	var refusedUntil = 0;
 
 	/**
 	 * Get the cart data from the localized script.
@@ -217,6 +223,11 @@ import apiFetch from '@wordpress/api-fetch';
 			return;
 		}
 
+		// Refused a moment ago: asking again gets the same answer.
+		if (email === refusedEmail && Date.now() < refusedUntil) {
+			return;
+		}
+
 		if (captureInFlight) {
 			return;
 		}
@@ -226,6 +237,7 @@ import apiFetch from '@wordpress/api-fetch';
 		// Kept because withdrawing consent mid-request clears storage, and an
 		// update response does not repeat the token.
 		var requestToken = '';
+		var requestCount = withdrawalCount;
 
 		getCurrentCartData().then(function (cartData) {
 			// Withdrawn while the cart was loading: send nothing.
@@ -234,6 +246,7 @@ import apiFetch from '@wordpress/api-fetch';
 			}
 
 			requestToken = getStoredToken();
+			requestCount = withdrawalCount;
 
 			return apiFetch({
 				url: getEndpoint(),
@@ -250,60 +263,60 @@ import apiFetch from '@wordpress/api-fetch';
 			});
 		}).then(function (json) {
 			if (json && json.success && json.session_id) {
-				storeSessionId(json.session_id);
 				var token = json.capture_token || requestToken;
+
+				// Consent was withdrawn while the request was in flight, so this
+				// cart goes, even if the box has been ticked again since.
+				if (requestCount !== withdrawalCount || isConsentWithdrawn()) {
+					withdrawals.add(json.session_id, token);
+					return;
+				}
+
+				storeSessionId(json.session_id);
 				if (token) {
 					storeToken(token);
 				}
 
-				// Consent may have been withdrawn while the request was in
-				// flight, before there was anything stored to delete.
-				if (isConsentWithdrawn()) {
-					deleteCapture();
-					return;
-				}
-
 				lastCapturedEmail = email;
 			}
-		}).catch(function () {
+		}).catch(function (error) {
 			// Silent fail — don't block checkout.
+			if (error && error.code === 'rate_limited') {
+				rememberRefusal(email);
+			}
 		}).finally(function () {
+			var consentBox = findConsentCheckbox();
+
 			captureInFlight = false;
+
+			// Ticked again during the request: save the cart anew.
+			if (requestCount !== withdrawalCount && consentBox && consentBox.checked) {
+				onConsentChange();
+			}
 		});
 	}
 
 	/**
-	 * Delete the current captured session after consent is withdrawn.
+	 * Remember that the server refused an email, for as long as its limit lasts.
 	 *
 	 * @param {string} email Customer email.
+	 */
+	function rememberRefusal(email) {
+		refusedEmail = email;
+		refusedUntil = Date.now() + 600000;
+	}
+
+	/**
+	 * Delete the current captured session after consent is withdrawn.
 	 */
 	function deleteCapture() {
 		var sessionId = getStoredSessionId();
 		var token = getStoredToken();
 
+		withdrawalCount++;
 		clearStoredSession();
 		lastCapturedEmail = '';
-
-		// Deletion requires the per-session ownership token issued at capture
-		// time. Without it there is nothing this browser can prove it owns.
-		if (!sessionId || !token) {
-			return;
-		}
-
-		apiFetch({
-			url: getEndpoint(),
-			method: 'POST',
-			headers: { 'X-WP-Nonce': getNonce() },
-			data: {
-				consent: false,
-				source: 'block',
-				cart: getCartData(),
-				session_id: sessionId,
-				capture_token: token,
-			},
-		}).catch(function () {
-			// Silent fail — don't block checkout.
-		});
+		withdrawals.add(sessionId, token);
 	}
 
 	/**
@@ -392,6 +405,7 @@ import apiFetch from '@wordpress/api-fetch';
 	 * Observe the block checkout for consent field and email changes.
 	 */
 	function observeCheckout() {
+		withdrawals.flush();
 		capturePrefilledEmail();
 
 		document.addEventListener('change', function (e) {
@@ -424,6 +438,8 @@ import apiFetch from '@wordpress/api-fetch';
 			window.setTimeout(capturePrefilledEmail, delay);
 		});
 	}
+
+	var withdrawals = createWithdrawals(getEndpoint(), 'block');
 
 	// Initialise.
 	if (document.readyState === 'loading') {

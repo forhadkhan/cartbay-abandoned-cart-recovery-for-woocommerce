@@ -5,6 +5,8 @@
  * sends a capture request when a valid email + consent is present.
  */
 
+import { createWithdrawals } from '../shared/withdrawals';
+
 (function () {
 	'use strict';
 
@@ -30,6 +32,12 @@
 	var lastCapturedEmail = '';
 	var captureInFlight = false;
 	var prefilledCaptureSent = false;
+
+	// Counts withdrawals, so a capture answered after one is recognised.
+	var withdrawalCount = 0;
+	var refusedEmail = '';
+	var refusedUntil = 0;
+	var withdrawals = createWithdrawals(cartbayCapture.endpoint, 'classic');
 
 	/**
 	 * Check whether the checkout belongs to an existing restored CartBay session.
@@ -190,6 +198,11 @@
 			return;
 		}
 
+		// Refused a moment ago: asking again gets the same answer.
+		if (email === refusedEmail && Date.now() < refusedUntil) {
+			return;
+		}
+
 		if (captureInFlight) {
 			return;
 		}
@@ -199,6 +212,7 @@
 		// Kept because withdrawing consent mid-request clears storage, and an
 		// update response does not repeat the token.
 		var requestToken = getStoredToken();
+		var requestCount = withdrawalCount;
 
 		var data = {
 			email: email,
@@ -221,27 +235,45 @@
 			return response.json();
 		}).then(function (json) {
 			if (json && json.success && json.session_id) {
-				storeSessionId(json.session_id);
 				var token = json.capture_token || requestToken;
+				var currentBox = document.getElementById('cartbay-consent');
+
+				// Consent was withdrawn while the request was in flight, so this
+				// cart goes, even if the box has been ticked again since.
+				if (requestCount !== withdrawalCount || (currentBox && !currentBox.checked)) {
+					withdrawals.add(json.session_id, token);
+					return;
+				}
+
+				storeSessionId(json.session_id);
 				if (token) {
 					storeToken(token);
 				}
 
-				// Consent may have been withdrawn while the request was in
-				// flight, before there was anything stored to delete.
-				var currentBox = document.getElementById('cartbay-consent');
-				if (currentBox && !currentBox.checked) {
-					deleteCapture();
-					return;
-				}
-
 				lastCapturedEmail = email;
+			} else if (json && json.code === 'rate_limited') {
+				rememberRefusal(email);
 			}
 		}).catch(function () {
 			// Silent fail — don't block checkout.
 		}).finally(function () {
 			captureInFlight = false;
+
+			// Ticked again during the request: save the cart anew.
+			if (requestCount !== withdrawalCount) {
+				sendCapture(getEmail());
+			}
 		});
+	}
+
+	/**
+	 * Remember that the server refused an email, for as long as its limit lasts.
+	 *
+	 * @param {string} email Customer email.
+	 */
+	function rememberRefusal(email) {
+		refusedEmail = email;
+		refusedUntil = Date.now() + 600000;
 	}
 
 	/**
@@ -251,34 +283,10 @@
 		var sessionId = getStoredSessionId();
 		var token = getStoredToken();
 
+		withdrawalCount++;
 		clearStoredSession();
 		lastCapturedEmail = '';
-
-		// Deletion requires the per-session ownership token issued at capture
-		// time. Without it there is nothing this browser can prove it owns.
-		if (!sessionId || !token) {
-			return;
-		}
-
-		var data = {
-			consent: false,
-			source: 'classic',
-			cart: cartbayCapture.cart || {},
-			session_id: sessionId,
-			capture_token: token,
-		};
-
-		fetch(cartbayCapture.endpoint, {
-			method: 'POST',
-			headers: {
-				'Content-Type': 'application/json',
-				'X-WP-Nonce': getNonce(),
-			},
-			credentials: 'same-origin',
-			body: JSON.stringify(data),
-		}).catch(function () {
-			// Silent fail — don't block checkout.
-		});
+		withdrawals.add(sessionId, token);
 	}
 
 	/**
@@ -335,6 +343,7 @@
 	 * Initialise capture events.
 	 */
 	function init() {
+		withdrawals.flush();
 		createConsentCheckbox();
 
 		var emailField = document.getElementById('billing_email');
