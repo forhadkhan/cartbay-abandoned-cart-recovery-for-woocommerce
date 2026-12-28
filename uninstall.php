@@ -107,6 +107,15 @@ function cartbay_uninstall_delete_sessions(): void {
 	);
 
 	/*
+	 * The plugin is not loaded while it is deleted, so its statuses are unknown
+	 * to WordPress. Without High-Performance Order Storage a query for an
+	 * unregistered status finds no sessions and leaves every email address behind.
+	 */
+	foreach ( $statuses as $status ) {
+		register_post_status( $status, array( 'public' => false ) );
+	}
+
+	/*
 	 * $deleted counts orders that actually disappeared, not delete attempts. A
 	 * batch whose deletes all silently fail would otherwise re-query the same
 	 * 100 rows forever and hang plugin deletion; $iterations is a second, hard
@@ -129,7 +138,12 @@ function cartbay_uninstall_delete_sessions(): void {
 
 		$deleted = 0;
 		foreach ( $sessions as $session ) {
-			if ( ! is_object( $session ) || ! method_exists( $session, 'delete' ) ) {
+			if ( ! is_object( $session ) || ! method_exists( $session, 'delete' ) || ! method_exists( $session, 'get_status' ) ) {
+				continue;
+			}
+
+			// A shop order must never be deleted, whatever the query returns.
+			if ( ! in_array( 'wc-' . $session->get_status(), $statuses, true ) ) {
 				continue;
 			}
 
@@ -144,6 +158,53 @@ function cartbay_uninstall_delete_sessions(): void {
 
 		++$iterations;
 	} while ( 100 === $count && $deleted > 0 && $iterations < $max_iterations );
+}
+
+/**
+ * Remove the matched session kept on shop orders that waited for payment.
+ *
+ * @since 1.1.7
+ *
+ * @return void
+ */
+function cartbay_uninstall_delete_order_matches(): void {
+	if ( ! function_exists( 'wc_get_orders' ) || ! function_exists( 'wc_get_order_statuses' ) ) {
+		return;
+	}
+
+	$iterations = 0;
+
+	// Same two stops as the session cleanup: a batch that changes nothing would
+	// be returned again forever.
+	do {
+		$orders = wc_get_orders(
+			array(
+				'type'         => 'shop_order',
+				'status'       => array_merge( array_keys( wc_get_order_statuses() ), array( 'trash' ) ),
+				// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- One-off cleanup on plugin deletion.
+				'meta_key'     => '_cartbay_matched_session_id',
+				'meta_compare' => 'EXISTS',
+				'limit'        => 100,
+				'return'       => 'objects',
+				'orderby'      => 'ID',
+				'order'        => 'ASC',
+			)
+		);
+		$count = count( $orders );
+
+		$cleaned = 0;
+		foreach ( $orders as $order ) {
+			if ( ! $order instanceof WC_Order || '' === (string) $order->get_meta( '_cartbay_matched_session_id' ) ) {
+				continue;
+			}
+
+			$order->delete_meta_data( '_cartbay_matched_session_id' );
+			$order->save_meta_data();
+			++$cleaned;
+		}
+
+		++$iterations;
+	} while ( 100 === $count && $cleaned > 0 && $iterations < 10000 );
 }
 
 /**
@@ -212,6 +273,7 @@ function cartbay_uninstall_delete_file_logs(): void {
 
 cartbay_uninstall_unschedule_actions();
 cartbay_uninstall_delete_sessions();
+cartbay_uninstall_delete_order_matches();
 cartbay_uninstall_delete_private_content();
 cartbay_uninstall_delete_file_logs();
 
@@ -234,16 +296,18 @@ foreach ( $cartbay_options as $cartbay_option ) {
 delete_transient( 'cartbay_analytics_cache' );
 delete_transient( 'cartbay_wizard_redirect' );
 
-// Sweep the per-notification context transients (cartbay_notification_ctx_*),
-// which are created dynamically with a TTL. They self-expire, but on an
-// opt-in full removal we clear any that remain.
+// Sweep the transients with generated names: per-notification context
+// (cartbay_notification_ctx_*) and request limits (cartbay_rl_*). They
+// self-expire, but on an opt-in full removal we clear any that remain.
 global $wpdb;
 // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 $wpdb->query(
 	$wpdb->prepare(
-		"DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s",
+		"DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s",
 		$wpdb->esc_like( '_transient_cartbay_notification_ctx_' ) . '%',
-		$wpdb->esc_like( '_transient_timeout_cartbay_notification_ctx_' ) . '%'
+		$wpdb->esc_like( '_transient_timeout_cartbay_notification_ctx_' ) . '%',
+		$wpdb->esc_like( '_transient_cartbay_rl_' ) . '%',
+		$wpdb->esc_like( '_transient_timeout_cartbay_rl_' ) . '%'
 	)
 );
 
