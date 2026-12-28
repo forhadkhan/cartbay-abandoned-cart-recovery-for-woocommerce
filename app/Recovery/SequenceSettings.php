@@ -103,6 +103,25 @@ class SequenceSettings {
 	}
 
 	/**
+	 * Whether a reminder is switched on in its WooCommerce email settings.
+	 *
+	 * Reads the stored option only, so it gives the same answer at any time.
+	 * The send guard asks the email object instead, so that the
+	 * `woocommerce_email_enabled_*` filter applies at send time.
+	 *
+	 * @since 1.1.6
+	 *
+	 * @param int $step_index 0-based step index.
+	 *
+	 * @return bool False only when the stored value is exactly 'no'.
+	 */
+	public static function is_reminder_enabled( int $step_index ): bool {
+		$settings = get_option( 'woocommerce_cartbay_recovery_' . ( $step_index + 1 ) . '_settings', array() );
+
+		return ! is_array( $settings ) || 'no' !== ( $settings['enabled'] ?? 'yes' );
+	}
+
+	/**
 	 * Normalize campaign settings into a safe, complete structure.
 	 *
 	 * @since 1.0.0

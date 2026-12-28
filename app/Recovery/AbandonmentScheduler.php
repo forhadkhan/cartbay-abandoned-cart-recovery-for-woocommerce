@@ -155,6 +155,11 @@ class AbandonmentScheduler {
 	 */
 	private function schedule_sequence( int $session_id, array $steps ): void {
 		foreach ( $steps as $index => $step ) {
+			// A reminder that is switched off gets no job and no queued entry.
+			if ( ! SequenceSettings::is_reminder_enabled( (int) $index ) ) {
+				continue;
+			}
+
 			$delay_seconds = absint( $step['delay_minutes'] ?? 60 ) * MINUTE_IN_SECONDS;
 			$scheduled_at  = time() + $delay_seconds;
 

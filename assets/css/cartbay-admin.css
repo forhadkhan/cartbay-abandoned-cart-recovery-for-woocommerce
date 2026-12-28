@@ -120,6 +120,7 @@ body.cartbay-is-read-only .woocommerce p.submit{display:none !important;}
 .cartbay-sequence-step-name{color:#1d2327;font-size:15px;line-height:1.35;margin:0 0 4px;}
 .cartbay-sequence-card__body{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));}
 .cartbay-sequence-group{min-width:0;}
+.cartbay-sequence-group--switch{grid-column:1/-1;}
 .cartbay-sequence-group__title{color:#1d2327;font-size:13px;font-weight:600;line-height:1.4;margin:0 0 8px;}
 .cartbay-sequence-group__copy{margin:8px 0 0;}
 .cartbay-sequence-card__controls{display:flex;gap:8px;align-items:center;margin:0 0 10px;flex-wrap:wrap;}

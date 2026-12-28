@@ -8,6 +8,7 @@
 namespace WPAnchorBay\CartBay\Email;
 
 use WC_Email;
+use WC_Order;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -79,6 +80,30 @@ abstract class AbstractCartBayRecoveryEmail extends WC_Email {
 	 * @var string
 	 */
 	protected string $default_heading = '';
+
+	/**
+	 * Whether this email is enabled for one session.
+	 *
+	 * WooCommerce passes the email's object to the
+	 * `woocommerce_email_enabled_{id}` filter, so the session is set while it
+	 * runs and the previous object is put back afterwards.
+	 *
+	 * @since 1.1.6
+	 *
+	 * @param WC_Order $session Session order.
+	 *
+	 * @return bool True when WooCommerce reports the email as enabled.
+	 */
+	public function is_enabled_for( WC_Order $session ): bool {
+		$previous     = $this->object;
+		$this->object = $session;
+
+		try {
+			return (bool) $this->is_enabled();
+		} finally {
+			$this->object = $previous;
+		}
+	}
 
 	/**
 	 * Send the recovery email for a real session.

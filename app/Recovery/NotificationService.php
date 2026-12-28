@@ -230,6 +230,41 @@ class NotificationService {
 	}
 
 	/**
+	 * Mark one step's pending notifications as canceled, leaving other steps alone.
+	 *
+	 * Does nothing when the step has no pending notification.
+	 *
+	 * @since 1.1.6
+	 *
+	 * @param int    $session_id Session order ID.
+	 * @param int    $step_index Recovery step index.
+	 * @param string $reason     Cancellation reason.
+	 *
+	 * @return void
+	 */
+	public function cancel_for_step( int $session_id, int $step_index, string $reason ): void {
+		foreach ( $this->get_session_notifications( $session_id ) as $notification ) {
+			$status = sanitize_key( $notification['status'] ?? '' );
+			if ( (int) ( $notification['step_index'] ?? -1 ) !== $step_index || ! in_array( $status, array( 'queued', 'attempted', 'retry_queued' ), true ) ) {
+				continue;
+			}
+
+			$this->update_notification(
+				$session_id,
+				sanitize_key( (string) ( $notification['id'] ?? '' ) ),
+				function ( array $entry ) use ( $reason ): array {
+					$entry['status']        = 'canceled';
+					$entry['cancel_reason'] = sanitize_key( $reason );
+					$entry['canceled_at']   = time();
+					$entry['updated_at']    = time();
+
+					return $entry;
+				}
+			);
+		}
+	}
+
+	/**
 	 * Resolve the most recent successfully-sent notification for a session.
 	 *
 	 * Used to attribute a restore-link click or a recovered order back to the
