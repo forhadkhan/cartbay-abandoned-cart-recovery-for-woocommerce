@@ -270,7 +270,12 @@ class EmailSequenceService {
 		// Generate unsubscribe token.
 		$unsub_token = $this->issue_unsubscribe_token( $session );
 		$session->save();
-		$unsubscribe_url = add_query_arg( array( 'cartbay_unsubscribe' => $unsub_token ), home_url( '/' ) );
+		$unsubscribe_args = array( 'cartbay_unsubscribe' => $unsub_token );
+		$opt_out          = $is_test ? '' : TokenHelper::seal_opt_out( $email );
+		if ( '' !== $opt_out ) {
+			$unsubscribe_args['cartbay_optout'] = $opt_out;
+		}
+		$unsubscribe_url = add_query_arg( $unsubscribe_args, home_url( '/' ) );
 
 		if ( ! $recovery_email ) {
 			$this->notifications->mark_failed( $session_id, $notification_id, __( 'Recovery email class is unavailable.', 'cartbay-abandoned-cart-recovery-for-woocommerce' ) );
@@ -375,8 +380,9 @@ class EmailSequenceService {
 	 * Create an unsubscribe token for one email and remember its hash on the session.
 	 *
 	 * Earlier tokens are kept, so the unsubscribe link in an email that was already
-	 * delivered keeps working after later steps have been sent. An opt-out link must
-	 * never stop working.
+	 * delivered keeps working after later steps have been sent. They are removed when
+	 * the session moves to another address: from then on only the sealed address in
+	 * the link counts.
 	 *
 	 * @since 1.1.2
 	 *

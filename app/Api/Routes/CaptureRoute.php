@@ -158,8 +158,10 @@ class CaptureRoute {
 	 * @return WP_REST_Response|WP_Error
 	 */
 	public function handle( WP_REST_Request $request ): WP_REST_Response|WP_Error {
-		// CSRF/origin guard (defense-in-depth for this public endpoint).
-		if ( ! $this->has_valid_origin( $request ) ) {
+		// CSRF/origin guard (defense-in-depth for this public endpoint). Consent
+		// withdrawal is exempt: it needs the secret capture token, which another
+		// site cannot know, and an expired nonce must not keep a shopper's data.
+		if ( $request->get_param( 'consent' ) && ! $this->has_valid_origin( $request ) ) {
 			return new WP_Error(
 				'cartbay_invalid_origin',
 				__( 'Invalid or expired request. Please reload the checkout page and try again.', 'cartbay-abandoned-cart-recovery-for-woocommerce' ),
@@ -174,17 +176,8 @@ class CaptureRoute {
 			: RateLimiter::check( 'withdraw', 30 );
 		if ( ! $allowed ) {
 			Logger::warning( 'Capture API rate limit exceeded.', array( 'endpoint' => 'capture' ), 'capture' );
-			$response = new WP_REST_Response(
-				array(
-					'code'    => 'rate_limited',
-					'message' => __( 'Too many requests. Please try again later.', 'cartbay-abandoned-cart-recovery-for-woocommerce' ),
-					'data'    => array( 'status' => 429 ),
-				),
-				429
-			);
-			$response->header( 'Retry-After', '600' );
 
-			return $response;
+			return $this->rate_limited_response();
 		}
 
 		$email         = sanitize_email( $request->get_param( 'email' ) );
@@ -252,6 +245,12 @@ class CaptureRoute {
 				),
 				'capture'
 			);
+
+			// Answered like the per-IP limit, so the reply says nothing about the address.
+			if ( 'too_many_open_carts' === $result->get_error_code() ) {
+				return $this->rate_limited_response();
+			}
+
 			$status = $result->get_error_data()['status'] ?? 400;
 
 			return new WP_Error(
@@ -274,5 +273,26 @@ class CaptureRoute {
 		}
 
 		return new WP_REST_Response( $response, 201 );
+	}
+
+	/**
+	 * Build the reply for a refused request that may be tried again later.
+	 *
+	 * @since 1.1.7
+	 *
+	 * @return WP_REST_Response
+	 */
+	private function rate_limited_response(): WP_REST_Response {
+		$response = new WP_REST_Response(
+			array(
+				'code'    => 'rate_limited',
+				'message' => __( 'Too many requests. Please try again later.', 'cartbay-abandoned-cart-recovery-for-woocommerce' ),
+				'data'    => array( 'status' => 429 ),
+			),
+			429
+		);
+		$response->header( 'Retry-After', '600' );
+
+		return $response;
 	}
 }

@@ -1010,11 +1010,21 @@ class Plugin {
 			return;
 		}
 
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$opt_out = isset( $_GET['cartbay_optout'] ) ? sanitize_text_field( wp_unslash( $_GET['cartbay_optout'] ) ) : '';
+
 		// Rate limit the public unsubscribe flow before any database work.
 		if ( ! RateLimiter::check( 'unsubscribe' ) ) {
 			Logger::warning( 'Unsubscribe link rate limit exceeded.', array(), 'unsubscribe' );
 			wp_safe_redirect( home_url( '/?cartbay_unsub=rate_limited' ) );
 			exit;
+		}
+
+		// The address that was mailed is blocked first: this needs no session, which
+		// may be deleted by now or belong to another address.
+		$mailed_hash = TokenHelper::open_opt_out( $opt_out );
+		if ( '' !== $mailed_hash ) {
+			$this->suppress_hash( $mailed_hash );
 		}
 
 		$token_hash = TokenHelper::hash( $token );
@@ -1028,12 +1038,20 @@ class Plugin {
 		);
 		// phpcs:enable WordPress.DB.SlowDBQuery.slow_db_query_meta_key, WordPress.DB.SlowDBQuery.slow_db_query_meta_value
 
-		if ( empty( $sessions ) ) {
+		$session = $sessions[0] ?? null;
+
+		if ( ! $session && '' === $mailed_hash ) {
 			wp_safe_redirect( home_url( '/?cartbay_unsub=invalid' ) );
 			exit;
 		}
 
-		$session = $sessions[0];
+		// No session to stop, or one that now belongs to another address, whose
+		// reminders must go on.
+		if ( ! $session || ( '' !== $mailed_hash && TokenHelper::hash_email( $session->get_billing_email() ) !== $mailed_hash ) ) {
+			Logger::info( 'Shopper unsubscribed via email link.', array(), 'unsubscribe' );
+			wp_safe_redirect( home_url( '/?cartbay_unsub=success' ) );
+			exit;
+		}
 
 		$this->suppress_session_email( $session );
 
@@ -1077,7 +1095,19 @@ class Plugin {
 			return;
 		}
 
-		$hash = TokenHelper::hash_email( $session->get_billing_email() );
+		$this->suppress_hash( TokenHelper::hash_email( $session->get_billing_email() ) );
+	}
+
+	/**
+	 * Block later reminders to the address behind a suppression hash.
+	 *
+	 * @since 1.1.7
+	 *
+	 * @param string $hash Suppression hash from TokenHelper::hash_email().
+	 *
+	 * @return void
+	 */
+	private function suppress_hash( string $hash ): void {
 		if ( get_page_by_path( $hash, OBJECT, 'cartbay_suppressed' ) ) {
 			return;
 		}

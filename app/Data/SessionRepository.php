@@ -244,8 +244,8 @@ class SessionRepository {
 		}
 
 		foreach ( array( 'wc-cartbay-abandoned', 'wc-cartbay-captured' ) as $status ) {
-			// Every session is fetched, so a newer test cart cannot hide a real one.
-			foreach ( $this->get_recent_sessions_by_email( $sanitized_email, array( $status ), $retention_days ) as $session ) {
+			// Looks past test carts, so a newer one cannot hide a real one.
+			foreach ( $this->walk_recent_sessions_by_email( $sanitized_email, array( $status ), $retention_days ) as $session ) {
 				if ( ! self::is_test_session( $session ) ) {
 					return $session;
 				}
@@ -253,6 +253,47 @@ class SessionRepository {
 		}
 
 		return null;
+	}
+
+	/**
+	 * Count the open carts an address was given since a point in time.
+	 *
+	 * The consent time is compared rather than the creation date, because an older
+	 * session can be moved to another address. Test carts and carts whose shopper
+	 * already ordered are not open.
+	 *
+	 * @since 1.1.7
+	 *
+	 * @param string $email          Email address.
+	 * @param int    $since          Unix timestamp.
+	 * @param int    $retention_days Retention window in days.
+	 * @param int    $limit          Stop counting here.
+	 *
+	 * @return int Number of open carts, at most $limit.
+	 */
+	public function count_open_by_email( string $email, int $since, int $retention_days, int $limit ): int {
+		$sanitized_email = sanitize_email( $email );
+		$count           = 0;
+
+		if ( '' === $sanitized_email || $limit < 1 ) {
+			return 0;
+		}
+
+		foreach ( $this->walk_recent_sessions_by_email( $sanitized_email, array( 'wc-cartbay-captured', 'wc-cartbay-abandoned' ), $retention_days ) as $session ) {
+			if ( self::is_test_session( $session )
+				|| absint( $session->get_meta( '_cartbay_ordered_order_id', true ) ) > 0
+				|| absint( $session->get_meta( '_cartbay_consent_at', true ) ) < $since
+			) {
+				continue;
+			}
+
+			++$count;
+			if ( $count >= $limit ) {
+				break;
+			}
+		}
+
+		return $count;
 	}
 
 	/**
@@ -507,10 +548,11 @@ class SessionRepository {
 	 * @param array<int, string> $statuses       WC order statuses.
 	 * @param int                $retention_days Retention window in days.
 	 * @param int                $limit          Maximum results.
+	 * @param int                $page           Page of results.
 	 *
 	 * @return array<int, WC_Order> Matching sessions, newest first.
 	 */
-	private function get_recent_sessions_by_email( string $email, array $statuses, int $retention_days, int $limit = -1 ): array {
+	private function get_recent_sessions_by_email( string $email, array $statuses, int $retention_days, int $limit = -1, int $page = 1 ): array {
 		$threshold = gmdate( 'Y-m-d H:i:s', time() - ( absint( $retention_days ) * DAY_IN_SECONDS ) );
 
 		return $this->query_orders(
@@ -518,11 +560,43 @@ class SessionRepository {
 				'billing_email' => sanitize_email( $email ),
 				'status'        => $statuses,
 				'date_created'  => '>' . $threshold,
-				'orderby'       => 'date',
-				'order'         => 'DESC',
+				// The ID keeps pages apart when two sessions share a second.
+				'orderby'       => array(
+					'date' => 'DESC',
+					'ID'   => 'DESC',
+				),
 				'limit'         => $limit,
+				'paged'         => $page,
 			)
 		);
+	}
+
+	/**
+	 * Walk a shopper's recent sessions, newest first, loading a few at a time.
+	 *
+	 * @since 1.1.7
+	 *
+	 * @param string             $email          Sanitized email address.
+	 * @param array<int, string> $statuses       WC order statuses.
+	 * @param int                $retention_days Retention window in days.
+	 *
+	 * @return \Generator<int, WC_Order> Matching sessions.
+	 */
+	private function walk_recent_sessions_by_email( string $email, array $statuses, int $retention_days ): \Generator {
+		$batch_size = 10;
+
+		// The page cap only guards against order storage that ignores paging.
+		for ( $page = 1; $page <= 100; $page++ ) {
+			$batch = $this->get_recent_sessions_by_email( $email, $statuses, $retention_days, $batch_size, $page );
+
+			foreach ( $batch as $session ) {
+				yield $session;
+			}
+
+			if ( count( $batch ) < $batch_size ) {
+				return;
+			}
+		}
 	}
 
 	/**
