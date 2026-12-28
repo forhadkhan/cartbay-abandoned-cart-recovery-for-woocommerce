@@ -196,13 +196,17 @@
 
 		captureInFlight = true;
 
+		// Kept because withdrawing consent mid-request clears storage, and an
+		// update response does not repeat the token.
+		var requestToken = getStoredToken();
+
 		var data = {
 			email: email,
 			consent: true,
 			source: 'classic',
 			cart: cartbayCapture.cart || {},
 			session_id: getStoredSessionId(),
-			capture_token: getStoredToken(),
+			capture_token: requestToken,
 		};
 
 		fetch(cartbayCapture.endpoint, {
@@ -218,9 +222,19 @@
 		}).then(function (json) {
 			if (json && json.success && json.session_id) {
 				storeSessionId(json.session_id);
-				if (json.capture_token) {
-					storeToken(json.capture_token);
+				var token = json.capture_token || requestToken;
+				if (token) {
+					storeToken(token);
 				}
+
+				// Consent may have been withdrawn while the request was in
+				// flight, before there was anything stored to delete.
+				var currentBox = document.getElementById('cartbay-consent');
+				if (currentBox && !currentBox.checked) {
+					deleteCapture();
+					return;
+				}
+
 				lastCapturedEmail = email;
 			}
 		}).catch(function () {

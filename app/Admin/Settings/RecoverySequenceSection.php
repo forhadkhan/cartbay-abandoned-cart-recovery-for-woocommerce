@@ -79,9 +79,54 @@ class RecoverySequenceSection extends AbstractSettingsSection {
 	public function save(): void {
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- handled by WooCommerce settings save.
 		$posted_campaign = isset( $_POST['cartbay_campaign_settings'] ) ? map_deep( wp_unslash( $_POST['cartbay_campaign_settings'] ), 'sanitize_text_field' ) : array();
-		$campaign        = SequenceSettings::normalize( is_array( $posted_campaign ) ? $posted_campaign : array() );
+		$posted_campaign = is_array( $posted_campaign ) ? $posted_campaign : array();
+		// Read before normalize(), which drops keys it does not know.
+		$this->save_reminder_toggles( $posted_campaign );
+
+		// The form does not post the template IDs, so keep the stored ones.
+		$stored = get_option( 'cartbay_campaign_settings', array() );
+		foreach ( (array) ( $stored['steps'] ?? array() ) as $index => $step ) {
+			if ( isset( $step['template_id'], $posted_campaign['steps'][ $index ] ) && is_array( $posted_campaign['steps'][ $index ] ) ) {
+				$posted_campaign['steps'][ $index ]['template_id'] = $step['template_id'];
+			}
+		}
+
+		$campaign = SequenceSettings::normalize( $posted_campaign );
 
 		update_option( 'cartbay_campaign_settings', $campaign );
+	}
+
+	/**
+	 * Write each posted "Send this reminder" value to its WooCommerce email.
+	 *
+	 * The WooCommerce email setting is the only copy of this switch. A step
+	 * whose key was not posted is left as it is.
+	 *
+	 * @since 1.1.6
+	 *
+	 * @param array<string, mixed> $posted_campaign Sanitized posted campaign.
+	 *
+	 * @return void
+	 */
+	private function save_reminder_toggles( array $posted_campaign ): void {
+		$emails = null;
+
+		for ( $index = 0; $index < 3; $index++ ) {
+			if ( ! isset( $posted_campaign['steps'][ $index ]['send_email'] ) ) {
+				continue;
+			}
+
+			$emails = $emails ?? WC()->mailer()->get_emails();
+			$email  = $emails[ 'CartBay_Email_Recovery_' . ( $index + 1 ) ] ?? null;
+			if ( ! $email instanceof \WC_Email ) {
+				continue;
+			}
+
+			$value = '1' === $posted_campaign['steps'][ $index ]['send_email'] ? 'yes' : 'no';
+			$email->update_option( 'enabled', $value );
+			// The object was built earlier in this request.
+			$email->enabled = $value;
+		}
 	}
 
 	/**
@@ -105,7 +150,7 @@ class RecoverySequenceSection extends AbstractSettingsSection {
 		echo '<div class="cartbay-sequence-enable">';
 		echo '<div class="cartbay-sequence-enable__content">';
 		echo '<span class="cartbay-sequence-enable__eyebrow">' . esc_html__( 'Recommended', 'cartbay-abandoned-cart-recovery-for-woocommerce' ) . '</span>';
-		echo '<h3 class="cartbay-sequence-enable__title">' . esc_html__( 'Send the 3-email recovery sequence', 'cartbay-abandoned-cart-recovery-for-woocommerce' ) . '</h3>';
+		echo '<h3 class="cartbay-sequence-enable__title">' . esc_html__( 'Send recovery emails', 'cartbay-abandoned-cart-recovery-for-woocommerce' ) . '</h3>';
 		echo '<p class="description cartbay-sequence-enable__description">' . esc_html__( 'When enabled, CartBay sends the sequence below after a cart becomes abandoned. Turn this off to keep cart capture active without sending recovery emails.', 'cartbay-abandoned-cart-recovery-for-woocommerce' ) . '</p>';
 		echo '</div>';
 		echo '<label class="cartbay-toggle cartbay-sequence-enable__control">';
@@ -114,6 +159,15 @@ class RecoverySequenceSection extends AbstractSettingsSection {
 		echo '<span>' . esc_html__( 'Enable sending', 'cartbay-abandoned-cart-recovery-for-woocommerce' ) . '</span>';
 		echo '</label>';
 		echo '</div>';
+
+		$reminders = array(
+			SequenceSettings::is_reminder_enabled( 0 ),
+			SequenceSettings::is_reminder_enabled( 1 ),
+			SequenceSettings::is_reminder_enabled( 2 ),
+		);
+		if ( ! in_array( true, $reminders, true ) ) {
+			echo '<div class="notice notice-warning inline"><p>' . esc_html__( 'All three reminders are turned off, so no recovery emails will be sent.', 'cartbay-abandoned-cart-recovery-for-woocommerce' ) . '</p></div>';
+		}
 
 		echo '<div class="cartbay-sequence-builder" aria-label="' . esc_attr__( 'Recovery sequence steps', 'cartbay-abandoned-cart-recovery-for-woocommerce' ) . '">';
 
@@ -136,6 +190,14 @@ class RecoverySequenceSection extends AbstractSettingsSection {
 			echo '</div>';
 
 			echo '<div class="cartbay-sequence-card__body">';
+			echo '<div class="cartbay-sequence-group cartbay-sequence-group--switch">';
+			echo '<label class="cartbay-toggle cartbay-toggle--inline">';
+			echo '<input type="hidden" name="cartbay_campaign_settings[steps][' . esc_attr( (string) $index ) . '][send_email]" value="0" />';
+			echo '<input type="checkbox" name="cartbay_campaign_settings[steps][' . esc_attr( (string) $index ) . '][send_email]" value="1"' . checked( $reminders[ $index ], true, false ) . ' />';
+			echo '<span>' . esc_html__( 'Send this reminder', 'cartbay-abandoned-cart-recovery-for-woocommerce' ) . '</span>';
+			echo '</label>';
+			echo '</div>';
+
 			echo '<div class="cartbay-sequence-group">';
 			echo '<h4 class="cartbay-sequence-group__title">' . esc_html__( 'Timing', 'cartbay-abandoned-cart-recovery-for-woocommerce' ) . '</h4>';
 			echo '<div class="cartbay-sequence-card__controls">';

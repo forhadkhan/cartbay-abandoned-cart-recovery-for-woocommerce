@@ -9,6 +9,7 @@ namespace WPAnchorBay\CartBay\Api\Routes;
 
 use WPAnchorBay\CartBay\Core\Settings;
 use WPAnchorBay\CartBay\Recovery\NotificationService;
+use WPAnchorBay\CartBay\Recovery\SequenceSettings;
 use WPAnchorBay\CartBay\Utils\Logger;
 use WP_Error;
 use WP_REST_Request;
@@ -112,6 +113,15 @@ class TestRoute {
 			return new WP_Error(
 				'no_admin_email',
 				__( 'Could not determine admin email address.', 'cartbay-abandoned-cart-recovery-for-woocommerce' ),
+				array( 'status' => 400 )
+			);
+		}
+
+		// The test flow sends reminder 1, which the send guard would cancel.
+		if ( ! SequenceSettings::is_reminder_enabled( 0 ) ) {
+			return new WP_Error(
+				'cartbay_reminder_disabled',
+				__( 'Email 1 is turned off, so the test flow has nothing to send. Turn it on in CartBay Settings → Recovery Sequence and try again.', 'cartbay-abandoned-cart-recovery-for-woocommerce' ),
 				array( 'status' => 400 )
 			);
 		}

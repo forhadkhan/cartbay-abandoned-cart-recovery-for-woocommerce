@@ -7,6 +7,7 @@
 
 namespace WPAnchorBay\CartBay\Core;
 
+use WC_Order;
 use WPAnchorBay\CartBay\Utils\Logger;
 use WP_Error;
 
@@ -26,6 +27,13 @@ class CheckoutFields {
 	private const FIELD_ID = 'cartbay/marketing-consent';
 
 	/**
+	 * Meta key WooCommerce stores the consent answer under.
+	 *
+	 * @since 1.1.6
+	 */
+	private const META_KEY = '_wc_other/' . self::FIELD_ID;
+
+	/**
 	 * Register hooks.
 	 *
 	 * @since 1.0.0
@@ -37,6 +45,7 @@ class CheckoutFields {
 		add_action( 'woocommerce_blocks_validate_location_contact_fields', array( $this, 'log_marketing_consent_value' ), 10, 3 );
 		add_filter( 'woocommerce_filter_fields_for_order_confirmation', array( $this, 'hide_consent_from_order_confirmation' ), 10, 2 );
 		add_filter( 'woocommerce_get_default_value_for_cartbay/marketing-consent', array( $this, 'get_marketing_consent_default_value' ), 10, 3 );
+		add_action( 'template_redirect', array( $this, 'forget_remembered_consent' ) );
 	}
 
 	/**
@@ -102,6 +111,55 @@ class CheckoutFields {
 		}
 
 		return (bool) $show;
+	}
+
+	/**
+	 * Start the consent box unticked on every visit to checkout.
+	 *
+	 * WooCommerce remembers a ticked checkout field against the shopper and ticks
+	 * it again on the next visit, which would save the cart without a new action.
+	 * Unless the store pre-ticks the box, a remembered tick is turned off before
+	 * checkout renders. A remembered untick is always kept.
+	 *
+	 * @since 1.1.6
+	 *
+	 * @return void
+	 */
+	public function forget_remembered_consent(): void {
+		if ( ! Settings::is_capture_enabled() || $this->get_marketing_consent_default_value( null, 'other', null ) ) {
+			return;
+		}
+
+		if ( ! is_checkout() && ! has_block( 'woocommerce/checkout' ) ) {
+			return;
+		}
+
+		// The thank-you page is part of checkout but shows a placed order.
+		if ( is_wc_endpoint_url( 'order-received' ) ) {
+			return;
+		}
+
+		$objects = array();
+
+		if ( WC()->customer ) {
+			$objects[] = WC()->customer;
+		}
+
+		// The draft order's own copy wins over the shopper's, so clear it too.
+		$draft_order_id = WC()->session ? absint( WC()->session->get( 'store_api_draft_order' ) ) : 0;
+		$draft_order    = $draft_order_id > 0 ? wc_get_order( $draft_order_id ) : null;
+
+		if ( $draft_order instanceof WC_Order && $draft_order->has_status( 'checkout-draft' ) ) {
+			$objects[] = $draft_order;
+		}
+
+		foreach ( $objects as $wc_object ) {
+			// '0' is falsy, so only a remembered tick is rewritten.
+			if ( $wc_object->get_meta( self::META_KEY, true ) ) {
+				$wc_object->update_meta_data( self::META_KEY, '0' );
+				$wc_object->save();
+			}
+		}
 	}
 
 	/**

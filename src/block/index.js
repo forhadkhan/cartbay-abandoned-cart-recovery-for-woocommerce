@@ -10,7 +10,6 @@ import apiFetch from '@wordpress/api-fetch';
 (function () {
 	'use strict';
 
-	var defaultStateApplied = false;
 	var lastCapturedEmail = '';
 	var captureInFlight = false;
 	var prefilledCaptureSent = false;
@@ -192,17 +191,15 @@ import apiFetch from '@wordpress/api-fetch';
 	}
 
 	/**
-	 * Get configured consent checkbox default state.
+	 * Whether the shopper has unticked the consent box. A box that is not in the
+	 * page (the block is re-rendering) does not count as withdrawal.
+	 *
+	 * @return {boolean} True when the box exists and is unticked.
 	 */
-	function getConsentDefaultState() {
-		if (
-			typeof cartbayCapture !== 'undefined' &&
-			cartbayCapture.settings &&
-			cartbayCapture.settings.consent_default_state
-		) {
-			return cartbayCapture.settings.consent_default_state;
-		}
-		return 'unchecked';
+	function isConsentWithdrawn() {
+		var consentBox = findConsentCheckbox();
+
+		return !! consentBox && !consentBox.checked;
 	}
 
 	/**
@@ -226,7 +223,18 @@ import apiFetch from '@wordpress/api-fetch';
 
 		captureInFlight = true;
 
+		// Kept because withdrawing consent mid-request clears storage, and an
+		// update response does not repeat the token.
+		var requestToken = '';
+
 		getCurrentCartData().then(function (cartData) {
+			// Withdrawn while the cart was loading: send nothing.
+			if (isConsentWithdrawn()) {
+				return null;
+			}
+
+			requestToken = getStoredToken();
+
 			return apiFetch({
 				url: getEndpoint(),
 				method: 'POST',
@@ -237,15 +245,24 @@ import apiFetch from '@wordpress/api-fetch';
 					source: 'block',
 					cart: cartData,
 					session_id: getStoredSessionId(),
-					capture_token: getStoredToken(),
+					capture_token: requestToken,
 				},
 			});
 		}).then(function (json) {
 			if (json && json.success && json.session_id) {
 				storeSessionId(json.session_id);
-				if (json.capture_token) {
-					storeToken(json.capture_token);
+				var token = json.capture_token || requestToken;
+				if (token) {
+					storeToken(token);
 				}
+
+				// Consent may have been withdrawn while the request was in
+				// flight, before there was anything stored to delete.
+				if (isConsentWithdrawn()) {
+					deleteCapture();
+					return;
+				}
+
 				lastCapturedEmail = email;
 			}
 		}).catch(function () {
@@ -305,22 +322,6 @@ import apiFetch from '@wordpress/api-fetch';
 		return document.querySelector(
 			'.wc-block-checkout__contact-fields input[type="email"], .wc-block-components-text-input input[type="email"]'
 		);
-	}
-
-	/**
-	 * Apply the configured default to the rendered Block Checkout checkbox.
-	 */
-	function applyConsentDefaultState() {
-		var consentBox = findConsentCheckbox();
-
-		if (!consentBox || defaultStateApplied) {
-			return;
-		}
-
-		// Only the exact literal 'checked' pre-ticks the box; anything else
-		// leaves consent to be given explicitly.
-		consentBox.checked = getConsentDefaultState() === 'checked';
-		defaultStateApplied = true;
 	}
 
 	/**
@@ -391,7 +392,6 @@ import apiFetch from '@wordpress/api-fetch';
 	 * Observe the block checkout for consent field and email changes.
 	 */
 	function observeCheckout() {
-		applyConsentDefaultState();
 		capturePrefilledEmail();
 
 		document.addEventListener('change', function (e) {
@@ -412,7 +412,6 @@ import apiFetch from '@wordpress/api-fetch';
 		});
 
 		var observer = new MutationObserver(function () {
-			applyConsentDefaultState();
 			capturePrefilledEmail();
 		});
 

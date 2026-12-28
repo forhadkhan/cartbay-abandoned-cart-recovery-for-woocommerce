@@ -203,7 +203,22 @@ class WizardController {
 	private function render_welcome(): void {
 		?>
 		<h2><?php esc_html_e( 'Welcome to CartBay!', 'cartbay-abandoned-cart-recovery-for-woocommerce' ); ?></h2>
-		<p><?php esc_html_e( 'CartBay helps you recover abandoned carts with a 3-email recovery sequence. Let\'s set it up in under 5 minutes.', 'cartbay-abandoned-cart-recovery-for-woocommerce' ); ?></p>
+		<p><?php esc_html_e( 'CartBay helps you recover abandoned carts with a sequence of up to three recovery emails. Let\'s set it up in under 5 minutes.', 'cartbay-abandoned-cart-recovery-for-woocommerce' ); ?></p>
+		<?php for ( $index = 0; $index < 3; $index++ ) : ?>
+			<?php if ( ! SequenceSettings::is_reminder_enabled( $index ) ) : ?>
+				<p class="description">
+					<?php
+					echo esc_html(
+						sprintf(
+							/* translators: %d: recovery email step number. */
+							__( 'Email %d is currently turned off.', 'cartbay-abandoned-cart-recovery-for-woocommerce' ),
+							$index + 1
+						)
+					);
+					?>
+				</p>
+			<?php endif; ?>
+		<?php endfor; ?>
 		<p><?php esc_html_e( 'Click "Next" to get started.', 'cartbay-abandoned-cart-recovery-for-woocommerce' ); ?></p>
 		<?php
 	}
@@ -279,6 +294,9 @@ class WizardController {
 										?>
 									</label>
 									<?php $this->render_help_tip( $tooltip ); ?>
+									<?php if ( ! SequenceSettings::is_reminder_enabled( (int) $index ) ) : ?>
+										<em><?php esc_html_e( '(turned off)', 'cartbay-abandoned-cart-recovery-for-woocommerce' ); ?></em>
+									<?php endif; ?>
 								</span>
 								<input type="number" class="small-text" id="cartbay_wizard_delay_value_<?php echo esc_attr( (string) $index ); ?>" name="cartbay_campaign_settings[steps][<?php echo esc_attr( (string) $index ); ?>][delay_value]" min="1" max="999" value="<?php echo esc_attr( (string) $delay_parts['value'] ); ?>" />
 								<select name="cartbay_campaign_settings[steps][<?php echo esc_attr( (string) $index ); ?>][delay_unit]">
@@ -444,8 +462,15 @@ class WizardController {
 				// phpcs:ignore WordPress.Security.NonceVerification -- nonce verified in render().
 				$posted_campaign = isset( $_POST['cartbay_campaign_settings'] ) ? map_deep( wp_unslash( $_POST['cartbay_campaign_settings'] ), 'sanitize_text_field' ) : array();
 				$campaign        = is_array( $existing_campaign ) ? $existing_campaign : array();
-				if ( is_array( $posted_campaign ) && isset( $posted_campaign['steps'] ) ) {
-					$campaign['steps'] = $posted_campaign['steps'];
+				if ( is_array( $posted_campaign ) && isset( $posted_campaign['steps'] ) && is_array( $posted_campaign['steps'] ) ) {
+					// The wizard posts delays only, so merge them to keep each step's
+					// other settings. The stored delay must go, or it would win over
+					// the posted value and unit.
+					foreach ( $posted_campaign['steps'] as $index => $posted_step ) {
+						$existing_step = isset( $campaign['steps'][ $index ] ) && is_array( $campaign['steps'][ $index ] ) ? $campaign['steps'][ $index ] : array();
+						unset( $existing_step['delay_minutes'], $existing_step['delay_hours'] );
+						$campaign['steps'][ $index ] = array_merge( $existing_step, is_array( $posted_step ) ? $posted_step : array() );
+					}
 				}
 				update_option( 'cartbay_campaign_settings', SequenceSettings::normalize( $campaign ) );
 				break;

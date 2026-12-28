@@ -69,6 +69,7 @@ class Installer {
 		self::maybe_upgrade_consent_default_state();
 		self::maybe_upgrade_abandonment_timeout();
 		self::maybe_upgrade_truncated_suppressed_status();
+		self::maybe_remove_duplicate_recurring_jobs();
 
 		if ( '' !== $code_version ) {
 			update_option( 'cartbay_db_version', $code_version, false );
@@ -200,6 +201,8 @@ class Installer {
 			$existing = get_posts(
 				array(
 					'post_type'   => 'cartbay_template',
+					// Templates are saved as private, which the default query skips.
+					'post_status' => 'any',
 					'title'       => $tpl['title'],
 					'numberposts' => 1,
 				)
@@ -219,7 +222,7 @@ class Installer {
 				update_post_meta( $post_id, '_cartbay_preheader', $tpl['preheader'] );
 				update_post_meta( $post_id, '_cartbay_cta_label', $tpl['cta_label'] );
 				update_post_meta( $post_id, '_cartbay_preset_key', $tpl['preset_key'] );
-				$step_templates[] = $post_id;
+				$step_templates[ $index ] = $post_id;
 			}
 
 			self::sync_woocommerce_email_options( $index, $tpl );
@@ -637,6 +640,27 @@ class Installer {
 	}
 
 	/**
+	 * Clear the recurring jobs so that they are queued once again.
+	 *
+	 * Up to 1.1.5 two requests arriving together could each queue the same
+	 * recurring job, and both copies then repeated for good. The jobs are
+	 * queued again straight afterwards by schedule_recurring_jobs().
+	 *
+	 * @since 1.1.6
+	 *
+	 * @return void
+	 */
+	private static function maybe_remove_duplicate_recurring_jobs(): void {
+		if ( ! function_exists( 'as_unschedule_all_actions' ) || ( function_exists( 'did_action' ) && 0 === did_action( 'action_scheduler_init' ) ) ) {
+			return;
+		}
+
+		foreach ( array( 'cartbay_detect_abandonment', 'cartbay_refresh_analytics', 'cartbay_prune_sessions' ) as $hook ) {
+			as_unschedule_all_actions( $hook );
+		}
+	}
+
+	/**
 	 * Schedule recurring Action Scheduler jobs.
 	 *
 	 * @since 1.0.0
@@ -653,15 +677,15 @@ class Installer {
 		}
 
 		if ( ! as_has_scheduled_action( 'cartbay_detect_abandonment' ) ) {
-			as_schedule_recurring_action( time(), 5 * MINUTE_IN_SECONDS, 'cartbay_detect_abandonment', array(), 'cartbay' );
+			as_schedule_recurring_action( time(), 5 * MINUTE_IN_SECONDS, 'cartbay_detect_abandonment', array(), 'cartbay', true );
 		}
 
 		if ( ! as_has_scheduled_action( 'cartbay_refresh_analytics' ) ) {
-			as_schedule_recurring_action( time(), HOUR_IN_SECONDS, 'cartbay_refresh_analytics', array(), 'cartbay' );
+			as_schedule_recurring_action( time(), HOUR_IN_SECONDS, 'cartbay_refresh_analytics', array(), 'cartbay', true );
 		}
 
 		if ( ! as_has_scheduled_action( 'cartbay_prune_sessions' ) ) {
-			as_schedule_recurring_action( time(), DAY_IN_SECONDS, 'cartbay_prune_sessions', array(), 'cartbay' );
+			as_schedule_recurring_action( time(), DAY_IN_SECONDS, 'cartbay_prune_sessions', array(), 'cartbay', true );
 		}
 	}
 }

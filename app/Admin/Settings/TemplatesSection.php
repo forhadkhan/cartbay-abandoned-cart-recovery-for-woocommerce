@@ -130,6 +130,7 @@ class TemplatesSection extends AbstractSettingsSection {
 			<thead>
 				<tr>
 					<th><?php esc_html_e( 'Step', 'cartbay-abandoned-cart-recovery-for-woocommerce' ); ?></th>
+					<th><?php esc_html_e( 'Sending', 'cartbay-abandoned-cart-recovery-for-woocommerce' ); ?></th>
 					<th><?php esc_html_e( 'Subject', 'cartbay-abandoned-cart-recovery-for-woocommerce' ); ?></th>
 					<th><?php esc_html_e( 'Timing', 'cartbay-abandoned-cart-recovery-for-woocommerce' ); ?></th>
 					<th><?php esc_html_e( 'Coupon', 'cartbay-abandoned-cart-recovery-for-woocommerce' ); ?></th>
@@ -146,6 +147,7 @@ class TemplatesSection extends AbstractSettingsSection {
 				?>
 				<tr>
 					<td><strong><?php echo esc_html( $step_labels[ $i ] ); ?></strong></td>
+					<td><?php echo SequenceSettings::is_reminder_enabled( $i ) ? esc_html__( 'On', 'cartbay-abandoned-cart-recovery-for-woocommerce' ) : esc_html__( 'Off', 'cartbay-abandoned-cart-recovery-for-woocommerce' ); ?></td>
 					<td><?php echo '' !== $subject ? esc_html( $subject ) : '<em>' . esc_html__( 'Default', 'cartbay-abandoned-cart-recovery-for-woocommerce' ) . '</em>'; ?></td>
 					<td>
 						<?php echo esc_html( $delay_label ); ?>

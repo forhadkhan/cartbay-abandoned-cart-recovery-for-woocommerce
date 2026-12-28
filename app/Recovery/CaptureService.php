@@ -292,7 +292,7 @@ class CaptureService {
 				'product_id'        => $product_id,
 				'variation_id'      => $variation_id,
 				'quantity'          => max( 1, absint( $cart_item['quantity'] ?? 1 ) ),
-				'variation'         => $this->sanitize_snapshot_array( $cart_item['variation'] ?? array() ),
+				'variation'         => self::sanitize_variation( (array) ( $cart_item['variation'] ?? array() ) ),
 				'cart_item_data'    => $this->get_safe_cart_item_data( $cart_item ),
 				'product_name'      => sanitize_text_field( $product->get_name() ),
 				'sku'               => sanitize_text_field( $product->get_sku() ),
@@ -360,7 +360,7 @@ class CaptureService {
 				continue;
 			}
 
-			$variation      = isset( $item['variation'] ) && is_array( $item['variation'] ) ? $this->sanitize_snapshot_array( $item['variation'] ) : array();
+			$variation      = isset( $item['variation'] ) && is_array( $item['variation'] ) ? self::sanitize_variation( $item['variation'] ) : array();
 			$cart_item_data = isset( $item['cart_item_data'] ) && is_array( $item['cart_item_data'] ) ? $this->sanitize_snapshot_array( $item['cart_item_data'] ) : array();
 			ksort( $variation );
 			ksort( $cart_item_data );
@@ -430,14 +430,39 @@ class CaptureService {
 
 			$order_item = $session->get_item( $item_id );
 			if ( $order_item ) {
-				foreach ( (array) ( $item['variation'] ?? array() ) as $key => $value ) {
-					$order_item->add_meta_data( sanitize_key( (string) $key ), sanitize_text_field( (string) $value ), true );
+				foreach ( self::sanitize_variation( (array) ( $item['variation'] ?? array() ) ) as $key => $value ) {
+					$order_item->add_meta_data( $key, $value, true );
 				}
 			}
 		}
 
 		$session->calculate_totals( false );
 		$session->save();
+	}
+
+	/**
+	 * Sanitize variation attributes without damaging non-Latin slugs.
+	 *
+	 * WooCommerce percent-encodes non-Latin attribute names and term slugs, and
+	 * sanitize_key() and sanitize_text_field() both strip those characters.
+	 *
+	 * @since 1.1.6
+	 *
+	 * @param array<mixed> $variation Variation attributes.
+	 *
+	 * @return array<string, string> Sanitized attributes.
+	 */
+	public static function sanitize_variation( array $variation ): array {
+		$slug      = '/^[a-z0-9_%-]+$/';
+		$sanitized = array();
+		foreach ( $variation as $key => $value ) {
+			$key   = (string) $key;
+			$value = is_scalar( $value ) ? (string) $value : '';
+
+			$sanitized[ preg_match( $slug, $key ) ? $key : sanitize_key( $key ) ] = preg_match( $slug, $value ) ? $value : sanitize_text_field( $value );
+		}
+
+		return $sanitized;
 	}
 
 	/**

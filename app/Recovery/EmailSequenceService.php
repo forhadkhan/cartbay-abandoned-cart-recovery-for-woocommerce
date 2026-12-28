@@ -8,6 +8,7 @@
 namespace WPAnchorBay\CartBay\Recovery;
 
 use WPAnchorBay\CartBay\Data\SessionRepository;
+use WPAnchorBay\CartBay\Email\AbstractCartBayRecoveryEmail;
 use WPAnchorBay\CartBay\Utils\Logger;
 use WPAnchorBay\CartBay\Utils\TokenHelper;
 
@@ -118,10 +119,13 @@ class EmailSequenceService {
 			return;
 		}
 
+		// Test flow sessions only email the signed-in admin.
+		$is_test = 'test' === $session->get_meta( '_cartbay_source', true );
+
 		// Guard: check suppression.
 		$email            = $session->get_billing_email();
 		$suppression_hash = TokenHelper::hash_email( $email );
-		if ( get_page_by_path( $suppression_hash, OBJECT, 'cartbay_suppressed' ) ) {
+		if ( ! $is_test && get_page_by_path( $suppression_hash, OBJECT, 'cartbay_suppressed' ) ) {
 			$this->notifications->cancel_pending_for_session( $session_id, 'suppressed' );
 			$this->sessions->add_event(
 				$session_id,
@@ -140,7 +144,9 @@ class EmailSequenceService {
 		}
 
 		// Guard: check if step already sent.
-		$sent_steps = (array) $session->get_meta( '_cartbay_sent_steps', true );
+		// Missing meta is an empty string, and casting that would read as step 0.
+		$sent_meta  = $session->get_meta( '_cartbay_sent_steps', true );
+		$sent_steps = is_array( $sent_meta ) ? $sent_meta : array();
 		if ( in_array( $step_index, $sent_steps, true ) ) {
 			$this->sessions->add_event(
 				$session_id,
@@ -153,6 +159,42 @@ class EmailSequenceService {
 			return;
 		}
 
+		$campaign = get_option( 'cartbay_campaign_settings', array() );
+
+		// Guard: sending switched off after this email was scheduled. Test flow
+		// sessions are exempt, so it can be tried while sending is off.
+		if ( empty( $campaign['enabled'] ) && ! $is_test ) {
+			$this->skip_disabled_step( $session_id, $step_index, 'sequence_disabled' );
+			return;
+		}
+
+		// Get the email class for this step.
+		$email_class_map = array(
+			0 => 'CartBay_Email_Recovery_1',
+			1 => 'CartBay_Email_Recovery_2',
+			2 => 'CartBay_Email_Recovery_3',
+		);
+		$email_class     = $email_class_map[ $step_index ] ?? null;
+		if ( ! $email_class ) {
+			return;
+		}
+
+		$emails         = WC()->mailer()->get_emails();
+		$recovery_email = $emails[ $email_class ] ?? null;
+
+		// Guard: this reminder is switched off in WooCommerce. A class swapped in
+		// through `woocommerce_email_classes` may not extend the CartBay base.
+		if ( $recovery_email ) {
+			$is_enabled = $recovery_email instanceof AbstractCartBayRecoveryEmail
+				? $recovery_email->is_enabled_for( $session )
+				: $recovery_email->is_enabled();
+
+			if ( ! $is_enabled ) {
+				$this->skip_disabled_step( $session_id, $step_index, 'email_disabled' );
+				return;
+			}
+		}
+
 		$notification = $this->notifications->get_notification_for_step( $session_id, $step_index );
 
 		if ( ! is_array( $notification ) ) {
@@ -161,7 +203,6 @@ class EmailSequenceService {
 			$notification_id = sanitize_key( (string) ( $notification['id'] ?? '' ) );
 		}
 
-		$campaign      = get_option( 'cartbay_campaign_settings', array() );
 		$step_config   = $campaign['steps'][ $step_index ] ?? array();
 		$coupon_code   = '';
 		$coupon_expiry = '';
@@ -231,19 +272,7 @@ class EmailSequenceService {
 		$session->save();
 		$unsubscribe_url = add_query_arg( array( 'cartbay_unsubscribe' => $unsub_token ), home_url( '/' ) );
 
-		// Get the email class for this step.
-		$email_class_map = array(
-			0 => 'CartBay_Email_Recovery_1',
-			1 => 'CartBay_Email_Recovery_2',
-			2 => 'CartBay_Email_Recovery_3',
-		);
-		$email_class     = $email_class_map[ $step_index ] ?? null;
-		if ( ! $email_class ) {
-			return;
-		}
-
-		$emails = WC()->mailer()->get_emails();
-		if ( ! isset( $emails[ $email_class ] ) ) {
+		if ( ! $recovery_email ) {
 			$this->notifications->mark_failed( $session_id, $notification_id, __( 'Recovery email class is unavailable.', 'cartbay-abandoned-cart-recovery-for-woocommerce' ) );
 			Logger::error(
 				'Recovery email class is unavailable.',
@@ -258,11 +287,11 @@ class EmailSequenceService {
 
 		$this->notifications->mark_attempted( $session_id, $notification_id );
 
-		if ( property_exists( $emails[ $email_class ], 'notification_id' ) ) {
-			$emails[ $email_class ]->notification_id = $notification_id;
+		if ( property_exists( $recovery_email, 'notification_id' ) ) {
+			$recovery_email->notification_id = $notification_id;
 		}
 
-		$sent = (bool) $emails[ $email_class ]->trigger( $session_id, $restore_url, $coupon_code, $coupon_expiry, $unsubscribe_url );
+		$sent = (bool) $recovery_email->trigger( $session_id, $restore_url, $coupon_code, $coupon_expiry, $unsubscribe_url );
 
 		if ( ! $sent ) {
 			$this->notifications->mark_failed( $session_id, $notification_id, __( 'WordPress mail did not confirm the email send.', 'cartbay-abandoned-cart-recovery-for-woocommerce' ) );
@@ -310,6 +339,34 @@ class EmailSequenceService {
 				'session_id'      => $session_id,
 				'notification_id' => $notification_id,
 			),
+			'emails'
+		);
+	}
+
+	/**
+	 * Cancel one step because it is switched off, and record why.
+	 *
+	 * @since 1.1.6
+	 *
+	 * @param int    $session_id Session order ID.
+	 * @param int    $step_index Recovery step index.
+	 * @param string $reason     'sequence_disabled' or 'email_disabled'.
+	 *
+	 * @return void
+	 */
+	private function skip_disabled_step( int $session_id, int $step_index, string $reason ): void {
+		$this->notifications->cancel_for_step( $session_id, $step_index, $reason );
+		$this->sessions->add_event(
+			$session_id,
+			'email_skipped',
+			array(
+				'step'   => $step_index,
+				'reason' => $reason,
+			)
+		);
+		Logger::info(
+			"Step {$step_index} skipped: {$reason}.",
+			array( 'session_id' => $session_id ),
 			'emails'
 		);
 	}

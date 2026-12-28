@@ -287,7 +287,7 @@ class CouponHealth {
 		$labels    = array();
 
 		foreach ( $steps as $index => $step ) {
-			if ( empty( $step['coupon_enabled'] ) ) {
+			if ( empty( $step['coupon_enabled'] ) || ! SequenceSettings::is_reminder_enabled( (int) $index ) ) {
 				continue;
 			}
 

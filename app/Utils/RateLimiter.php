@@ -31,17 +31,24 @@ class RateLimiter {
 		$ip  = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : 'unknown';
 		$key = 'cartbay_rl_' . $endpoint . '_' . md5( $ip );
 
-		$current = (int) get_transient( $key );
+		$now   = time();
+		$state = get_transient( $key );
 
-		if ( $current >= $limit ) {
+		// The window is fixed from the first request. Refreshing it on every hit
+		// would block a steady trickle of requests for good.
+		if ( ! is_array( $state ) || (int) ( $state['reset'] ?? 0 ) <= $now ) {
+			$state = array(
+				'count' => 0,
+				'reset' => $now + $window,
+			);
+		}
+
+		if ( (int) ( $state['count'] ?? 0 ) >= $limit ) {
 			return false;
 		}
 
-		if ( 0 === $current ) {
-			set_transient( $key, 1, $window );
-		} else {
-			set_transient( $key, $current + 1, $window );
-		}
+		$state['count'] = (int) ( $state['count'] ?? 0 ) + 1;
+		set_transient( $key, $state, max( 1, (int) $state['reset'] - $now ) );
 
 		return true;
 	}

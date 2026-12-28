@@ -273,6 +273,9 @@ class WizardControllerTest extends TestCase {
 		self::assertSame( 30, $this->updates['cartbay_campaign_settings']['steps'][0]['delay_minutes'] );
 		self::assertSame( 120, $this->updates['cartbay_campaign_settings']['steps'][1]['delay_minutes'] );
 		self::assertSame( 2880, $this->updates['cartbay_campaign_settings']['steps'][2]['delay_minutes'] );
+		// The wizard does not post the coupon toggle, so it must be kept.
+		self::assertTrue( $this->updates['cartbay_campaign_settings']['steps'][2]['coupon_enabled'] );
+		self::assertFalse( $this->updates['cartbay_campaign_settings']['steps'][0]['coupon_enabled'] );
 	}
 
 	/**

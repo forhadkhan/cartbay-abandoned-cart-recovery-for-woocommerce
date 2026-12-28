@@ -67,6 +67,9 @@ class RecoveryMatcher {
 		add_action( 'woocommerce_payment_complete', array( $this, 'handle_order' ) );
 		add_action( 'woocommerce_order_status_changed', array( $this, 'handle_status_change' ), 10, 4 );
 		add_action( 'woocommerce_checkout_create_order', array( $this, 'attach_checkout_attribution' ), 20 );
+		// Block checkout does not fire the classic hook. WooCommerce saves the
+		// order after this one.
+		add_action( 'woocommerce_store_api_checkout_update_order_from_request', array( $this, 'attach_checkout_attribution' ), 20 );
 	}
 
 	/**
@@ -86,6 +89,12 @@ class RecoveryMatcher {
 		$session_id      = absint( WC()->session->get( 'cartbay_restored_session_id' ) );
 		$token_hash      = sanitize_text_field( (string) WC()->session->get( 'cartbay_restore_token_hash' ) );
 		$notification_id = sanitize_key( (string) WC()->session->get( 'cartbay_notification_id' ) );
+
+		// A test restore link says nothing about a real order.
+		$restored = $session_id > 0 ? $this->sessions->find_by_session_id( $session_id ) : null;
+		if ( $restored && SessionRepository::is_test_session( $restored ) ) {
+			return;
+		}
 
 		if ( $session_id > 0 ) {
 			$order->update_meta_data( '_cartbay_session_id', $session_id );
@@ -134,7 +143,13 @@ class RecoveryMatcher {
 	 * @return void
 	 */
 	public function handle_status_change( int $order_id, string $from, string $to, WC_Order $order ): void {
-		unset( $order_id, $from );
+		unset( $order_id );
+
+		// An order that was already paid was matched then. Matching it again (for
+		// example processing to completed) would recover a newer, unrelated cart.
+		if ( in_array( $from, array( 'processing', 'completed' ), true ) ) {
+			return;
+		}
 
 		if ( in_array( $to, OrderGuard::ordered_statuses(), true ) ) {
 			$this->match( $order );
@@ -156,6 +171,12 @@ class RecoveryMatcher {
 			return;
 		}
 
+		// One order recovers one cart. Payment fires both the status hook and the
+		// payment hook, and a later one could otherwise pick a second session.
+		if ( $this->sessions->find_by_recovered_order_id( $order->get_id() ) ) {
+			return;
+		}
+
 		$email          = $order->get_billing_email();
 		$settings       = get_option( 'cartbay_settings', array() );
 		$retention_days = absint( $settings['data_retention_days'] ?? 30 );
@@ -166,6 +187,11 @@ class RecoveryMatcher {
 		if ( ! $session ) {
 			return;
 		}
+
+		// The shopper has bought, so their other captured carts must not start a
+		// sequence either. The send guard alone can miss this: a block checkout
+		// draft order is created before the cart it belongs to is captured.
+		$this->flag_open_captures( $order, $email, $retention_days, $session->get_id() );
 
 		$abandoned_at = absint( $session->get_meta( '_cartbay_abandoned_at', true ) );
 		if ( 'cartbay-abandoned' !== $session->get_status() && 0 === $abandoned_at ) {
@@ -253,7 +279,9 @@ class RecoveryMatcher {
 		$session_id = absint( $order->get_meta( '_cartbay_session_id', true ) );
 		if ( $session_id > 0 ) {
 			$session = $this->sessions->find_by_session_id( $session_id );
-			if ( $session ) {
+			// A recovered session here belongs to a different order: this order's
+			// own recovery returned earlier in match().
+			if ( $session && $this->can_be_recovered( $session ) ) {
 				$attribution_source = 'session_id';
 				return $session;
 			}
@@ -262,18 +290,84 @@ class RecoveryMatcher {
 		$token_hash = sanitize_text_field( (string) $order->get_meta( '_cartbay_restore_token_hash', true ) );
 		if ( '' !== $token_hash ) {
 			$session = $this->sessions->find_by_token_hash( $token_hash );
-			if ( $session ) {
+			if ( $session && $this->can_be_recovered( $session ) ) {
 				$attribution_source = 'restore_token';
 				return $session;
 			}
 		}
 
 		$session = $this->sessions->find_latest_recoverable_by_email( $email, $retention_days );
+		if ( $session && $this->is_newer_than_payment( $session, $order ) ) {
+			// An order moving through a custom status after it was paid must not
+			// claim a cart the shopper started since.
+			return null;
+		}
+
 		if ( $session ) {
 			$attribution_source = 'email_hash';
 		}
 
 		return $session;
+	}
+
+	/**
+	 * Whether an order may be credited to this session.
+	 *
+	 * A test cart is never credited, so an admin's test flow cannot add to
+	 * recovered revenue.
+	 *
+	 * @since 1.1.6
+	 *
+	 * @param WC_Order $session CartBay session order.
+	 *
+	 * @return bool
+	 */
+	private function can_be_recovered( WC_Order $session ): bool {
+		return 'cartbay-recovered' !== $session->get_status() && ! SessionRepository::is_test_session( $session );
+	}
+
+	/**
+	 * Flag the shopper's other captured carts as already ordered.
+	 *
+	 * @since 1.1.6
+	 *
+	 * @param WC_Order $order          Order the shopper placed.
+	 * @param string   $email          Billing email.
+	 * @param int      $retention_days Retention window.
+	 * @param int      $matched_id     Session the order was matched to.
+	 *
+	 * @return void
+	 */
+	private function flag_open_captures( WC_Order $order, string $email, int $retention_days, int $matched_id ): void {
+		foreach ( $this->sessions->find_captured_by_email( $email, $retention_days ) as $capture ) {
+			if ( $capture->get_id() === $matched_id || $this->is_newer_than_payment( $capture, $order ) ) {
+				continue;
+			}
+
+			$capture->update_meta_data( OrderGuard::ORDERED_META_KEY, $order->get_id() );
+			$capture->save();
+		}
+	}
+
+	/**
+	 * Whether a session was started after the order had been paid.
+	 *
+	 * @since 1.1.6
+	 *
+	 * @param WC_Order $session CartBay session order.
+	 * @param WC_Order $order   WooCommerce order.
+	 *
+	 * @return bool False when the order has no paid date.
+	 */
+	private function is_newer_than_payment( WC_Order $session, WC_Order $order ): bool {
+		$paid = $order->get_date_paid();
+		if ( ! $paid ) {
+			return false;
+		}
+
+		$created = $session->get_date_created();
+
+		return $created && $created->getTimestamp() > $paid->getTimestamp();
 	}
 
 	/**

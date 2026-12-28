@@ -95,6 +95,26 @@ if ( ! class_exists( 'WC_Order' ) ) {
 		}
 
 		/**
+		 * Check the order status.
+		 *
+		 * @param string|array<int, string> $status Status or statuses.
+		 *
+		 * @return bool
+		 */
+		public function has_status( $status ): bool {
+			return false;
+		}
+
+		/**
+		 * Get how the order was created.
+		 *
+		 * @return string
+		 */
+		public function get_created_via(): string {
+			return '';
+		}
+
+		/**
 		 * Add an order note.
 		 *
 		 * @param string $note Note content.
@@ -144,6 +164,15 @@ if ( ! class_exists( 'WC_Order' ) ) {
 		 */
 		public function get_total(): float {
 			return 0.0;
+		}
+
+		/**
+		 * Get date paid.
+		 *
+		 * @return WC_DateTime|null
+		 */
+		public function get_date_paid(): ?WC_DateTime {
+			return null;
 		}
 
 		/**
@@ -321,6 +350,7 @@ if ( ! class_exists( 'WC_Product' ) ) {
 		 *
 		 * @return bool
 		 */
+		public function get_stock_managed_by_id(): int { return 0; }
 		public function managing_stock(): bool {
 			return false;
 		}
@@ -468,6 +498,17 @@ if ( ! function_exists( 'is_checkout' ) ) {
 	 * @return bool
 	 */
 	function is_checkout(): bool {
+		return false;
+	}
+
+	/**
+	 * Whether the request is a WooCommerce endpoint.
+	 *
+	 * @param string|false $endpoint Endpoint key.
+	 *
+	 * @return bool
+	 */
+	function is_wc_endpoint_url( $endpoint = false ): bool {
 		return false;
 	}
 }
@@ -774,6 +815,10 @@ if ( ! function_exists( 'wc_get_checkout_url' ) ) {
 	 *
 	 * @return string
 	 */
+	function wc_get_price_excluding_tax( WC_Product $product, array $args = array() ): float|string {
+		return 0.0;
+	}
+
 	function wc_get_checkout_url(): string {
 		return '';
 	}
@@ -852,6 +897,34 @@ if ( ! class_exists( 'WC_Email' ) ) {
 		 * @var bool
 		 */
 		public bool $customer_email = false;
+
+		/**
+		 * Stored enabled value, 'yes' or 'no'.
+		 *
+		 * @var string
+		 */
+		public string $enabled = 'yes';
+
+		/**
+		 * Whether the email is enabled.
+		 *
+		 * @return bool
+		 */
+		public function is_enabled(): bool {
+			return true;
+		}
+
+		/**
+		 * Save one setting.
+		 *
+		 * @param string $key   Option key.
+		 * @param mixed  $value Option value.
+		 *
+		 * @return bool
+		 */
+		public function update_option( string $key, mixed $value = '' ): bool {
+			return true;
+		}
 
 		/**
 		 * Settings form fields.
@@ -1193,6 +1266,14 @@ if ( ! class_exists( 'WC_Cart' ) ) {
 		}
 
 		/**
+		 * @param array<mixed> $variation
+		 * @param array<mixed> $cart_item_data
+		 */
+		public function generate_cart_id( int $product_id, int $variation_id = 0, array $variation = array(), array $cart_item_data = array() ): string { return ''; }
+		public function find_product_in_cart( string $cart_id ): string { return ''; }
+		/** @return array<string, mixed> */
+		public function get_cart_item( string $item_key ): array { return array(); }
+		/**
 		 * Add to cart.
 		 *
 		 * @param int   $product_id   Product ID.
@@ -1205,6 +1286,8 @@ if ( ! class_exists( 'WC_Cart' ) ) {
 		public function add_to_cart( int $product_id, int $quantity = 1, int $variation_id = 0, array $variation = array(), array $cart_item_data = array() ): string|false {
 			return '';
 		}
+		public function get_cart_item_quantities(): array { return array(); }
+		public function set_quantity( string $cart_item_key, int $quantity = 1, bool $refresh_totals = true ): bool { return true; }
 
 		/**
 		 * Apply a coupon.

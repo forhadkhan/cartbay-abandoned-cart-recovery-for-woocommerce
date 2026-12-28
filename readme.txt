@@ -6,17 +6,17 @@ Tested up to: 7.2
 Requires PHP: 8.0
 WC requires at least: 9.8
 WC tested up to: 11.3
-Stable tag: 1.1.5
+Stable tag: 1.1.6
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Recover WooCommerce abandoned carts with a focused, consent-based 3-email recovery sequence. No custom tables. Set up in minutes.
+Recover WooCommerce abandoned carts with a focused, consent-based sequence of up to 3 emails. No custom tables. Set up in minutes.
 
 == Description ==
 
 [Product Page](https://wpanchorbay.com/plugins/cartbay-abandoned-cart-recovery-for-woocommerce/) | [Documentation](https://docs.wpanchorbay.com/cartbay/) | [Support](https://wordpress.org/support/plugin/cartbay-abandoned-cart-recovery-for-woocommerce/)
 
-Every abandoned cart is a shopper who already wanted to buy. **CartBay** brings them back with a simple, focused abandoned cart recovery workflow for WooCommerce: it captures consented checkout emails, detects when a cart goes quiet, and sends a configured 3-step recovery email sequence through your existing WooCommerce email setup.
+Every abandoned cart is a shopper who already wanted to buy. **CartBay** brings them back with a simple, focused abandoned cart recovery workflow for WooCommerce: it captures consented checkout emails, detects when a cart goes quiet, and sends a recovery email sequence of up to 3 steps through your existing WooCommerce email setup.
 
 CartBay is built for performance and privacy. It stores everything in **WooCommerce-native order objects** - no custom database tables to bloat your site, and full compatibility with WooCommerce **HPOS** (High-Performance Order Storage). Setup takes under 5 minutes with the built-in wizard, and the whole plugin is open source with un-minified, human-readable code included in the package.
 
@@ -35,7 +35,7 @@ CartBay is built for performance and privacy. It stores everything in **WooComme
 
 * **Consent-first email capture** on both classic checkout and the WooCommerce Block Checkout
 * **Abandonment detection** via Action Scheduler with a configurable timeout
-* **3-step recovery email sequence** with per-step delays, sent through your existing WooCommerce/WordPress mail (your SMTP)
+* **Recovery sequence of up to 3 emails** with per-step delays and a switch for each one, sent through your existing WooCommerce/WordPress mail (your SMTP)
 * **Fully editable emails** - customize each email's subject, heading, preheader, body, button text, and additional content in the native WooCommerce email editor, using your store's WooCommerce logo, colors, and footer, with live preview and test send
 * **Secure cart restore** - a hashed-token restore link rebuilds the exact cart, including variable product attributes
 * **One-click unsubscribe** backed by a hashed suppression list, so opted-out shoppers are never emailed again
@@ -102,7 +102,7 @@ Yes. CartBay requires WooCommerce 9.8 or higher and WordPress 6.6 or higher.
 
 Yes. WooCommerce 11.0 included an experimental abandoned cart email, and WooCommerce 11.2 removed it. WooCommerce core has no cart recovery today, so recovering abandoned carts needs a plugin such as CartBay.
 
-CartBay captures the shopper's email at checkout, with their explicit consent, before any order exists, then runs a three-email sequence with delays you set, rebuilds their actual cart when they return, and reports the revenue recovered.
+CartBay captures the shopper's email at checkout, with their explicit consent, before any order exists, then runs a sequence of up to three emails with delays you set, rebuilds their actual cart when they return, and reports the revenue recovered.
 
 = Will CartBay and WooCommerce's old email send two emails to the same shopper? =
 
@@ -120,6 +120,10 @@ Yes. CartBay natively supports both the classic checkout and the WooCommerce Blo
 = Where do I edit the recovery emails? =
 
 Open **WooCommerce > CartBay > Templates** and click **Edit in WooCommerce** for the email you want to change. Each recovery email is a native WooCommerce email, so you can edit its subject, heading, preheader, body, button text, and additional content, and it automatically uses your store's WooCommerce email logo, colors, and footer - with the same preview and test-send tools as your other WooCommerce emails. Supported placeholders include `{restore_url}`, `{coupon_code}`, `{coupon_expiry}`, and `{unsubscribe_url}`.
+
+= Can I send only the first reminder? =
+
+Yes. Open **WooCommerce > CartBay > Recovery Sequence**, untick **Send this reminder** for emails 2 and 3, and save. The same switch is the **Enable this email notification** box of each recovery email in WooCommerce. New abandoned carts then get one email. Emails already waiting for a reminder you turned off are cancelled when they fall due. Turning a reminder back on applies to carts abandoned after that.
 
 = Does CartBay use a separate database? =
 
@@ -183,6 +187,28 @@ To regenerate the compiled assets from source, run these commands in the plugin 
 
 == Changelog ==
 
+= 1.1.6 =
+* Fixed: unticking **Enable this email notification** for a recovery email in WooCommerce now stops that email. If you unticked one before this update, your store stops sending it now. Emails already queued for it stay in the Pending Queue until they fall due, then are cancelled.
+* Added: a **Send this reminder** switch for each step on the Recovery Sequence screen, and an On/Off column on the Templates screen.
+* Fixed: turning recovery sending off now also stops emails that were already scheduled. Each one is cancelled when it falls due and is not sent later.
+* Fixed: marking an already paid order as completed could count a newer cart as recovered by that older order.
+* Fixed: one order could recover two carts and count its revenue twice.
+* Fixed: running the setup wizard again turned every coupon off.
+* Fixed: recovery through a restore link was not recorded on Block Checkout when the shopper paid with a different email.
+* Fixed: unticking the consent box while the cart was still being saved could leave the cart saved.
+* Fixed: opening a recovery link with items still in the cart could add them a second time. This also happened on stores where a discount plugin adds its own details to the cart, such as CampaignBay.
+* Fixed: shops that enter prices including tax showed "Some prices have changed" after a restore when nothing had changed.
+* Fixed: variations with non-Latin attribute names could be restored wrongly or added twice.
+* Fixed: opening the same recovery link again after emptying the cart showed an empty cart.
+* Fixed: after ten requests, the security limit could stop a shopper's cart from being saved or removed for longer than intended. Removing a saved cart now has its own limit.
+* Fixed: sessions past the retention period piled up on busy stores, because only 100 were removed each day.
+* Fixed: sending email 2 or 3 could also record email 1 as sent.
+* Fixed: each reactivation added another copy of the email templates.
+* Fixed: a background job could be queued twice and then run twice every time. The update clears the extra copy.
+* Fixed: with the consent box set to start unticked, a shopper who had ticked it before could find it already ticked on the block checkout, and CartBay then saved the cart when the page opened.
+* Fixed: a paid order from an email address used with Trigger Test Flow could count the test cart as recovered revenue.
+* Fixed: selecting Unsubscribe in a test email stopped later test flows to that address.
+
 = 1.1.5 =
 * Updated: tested with WordPress 7.2.
 * Fixed: the WordPress personal data eraser and exporter now include shoppers who unsubscribed.
@@ -234,8 +260,11 @@ To regenerate the compiled assets from source, run these commands in the plugin 
 
 == Upgrade Notice ==
 
+= 1.1.6 =
+Recovery emails you unticked in WooCommerce now really stop, and turning sending off cancels scheduled emails. Check your settings after updating.
+
 = 1.1.5 =
-Tested with WordPress 7.2. Smarter consent default suggestion in the setup wizard, and two small display fixes.
+Tested with WordPress 7.2, with small privacy, restore and display fixes.
 
 = 1.1.4 =
 Tested with WooCommerce 11.3.
