@@ -167,8 +167,12 @@ class CaptureRoute {
 			);
 		}
 
-		// Rate limit check.
-		if ( ! RateLimiter::check( 'capture' ) ) {
+		// Rate limit check. Consent withdrawal has its own, wider bucket so that
+		// ordinary capture traffic can never stop a shopper's data being deleted.
+		$allowed = $request->get_param( 'consent' )
+			? RateLimiter::check( 'capture' )
+			: RateLimiter::check( 'withdraw', 30 );
+		if ( ! $allowed ) {
 			Logger::warning( 'Capture API rate limit exceeded.', array( 'endpoint' => 'capture' ), 'capture' );
 			$response = new WP_REST_Response(
 				array(
