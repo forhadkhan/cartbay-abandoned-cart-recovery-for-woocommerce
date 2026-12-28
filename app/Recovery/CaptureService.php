@@ -124,6 +124,15 @@ class CaptureService {
 			);
 		}
 
+		$changes_email = $existing instanceof WC_Order && strtolower( trim( $email ) ) !== strtolower( trim( $existing->get_billing_email() ) );
+		if ( ( ! $existing || $changes_email ) && $this->has_too_many_open_carts( $email, absint( $settings['data_retention_days'] ?? 30 ) ) ) {
+			return new WP_Error(
+				'too_many_open_carts',
+				__( 'Too many requests. Please try again later.', 'cartbay-abandoned-cart-recovery-for-woocommerce' ),
+				array( 'status' => 429 )
+			);
+		}
+
 		$meta = array(
 			'email'            => $email,
 			'consent'          => true,
@@ -142,6 +151,11 @@ class CaptureService {
 		if ( $existing ) {
 			// Update billing email if it changed.
 			if ( $email !== $existing->get_billing_email() ) {
+				if ( $changes_email ) {
+					// A link without the sealed address blocks the session's address, so
+					// one sent to the old address could block the new one.
+					$existing->delete_meta_data( '_cartbay_unsub_token_hash' );
+				}
 				$existing->set_billing_email( $email );
 				$existing->save();
 			}
@@ -234,6 +248,32 @@ class CaptureService {
 		}
 
 		return in_array( $session->get_status(), array( 'cartbay-captured', 'cartbay-abandoned' ), true );
+	}
+
+	/**
+	 * Whether an address already has the most open carts it may collect in a day.
+	 *
+	 * Anyone can type any address at checkout, so this limits unwanted reminders. It
+	 * counts open carts, not sent emails, and parallel requests can pass it.
+	 *
+	 * @since 1.1.7
+	 *
+	 * @param string $email          Email address.
+	 * @param int    $retention_days Retention window in days.
+	 *
+	 * @return bool
+	 */
+	private function has_too_many_open_carts( string $email, int $retention_days ): bool {
+		/**
+		 * Filter how many open carts one email address may collect in 24 hours.
+		 *
+		 * @since 1.1.7
+		 *
+		 * @param int $limit Maximum open carts. 0 removes the limit.
+		 */
+		$limit = (int) apply_filters( 'cartbay_max_open_carts_per_email', 3 );
+
+		return $limit > 0 && $this->sessions->count_open_by_email( $email, time() - DAY_IN_SECONDS, $retention_days, $limit ) >= $limit;
 	}
 
 	/**

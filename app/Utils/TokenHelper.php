@@ -54,6 +54,66 @@ class TokenHelper {
 	}
 
 	/**
+	 * Seal the hash of a mailed address for its unsubscribe link.
+	 *
+	 * Lets the link work after the session is deleted. The hash is unkeyed, so
+	 * anyone could test addresses against it: a URL must never show it readable.
+	 *
+	 * @since 1.1.7
+	 *
+	 * @param string $email Email address the link is sent to.
+	 *
+	 * @return string URL-safe sealed value, or an empty string when sealing fails.
+	 */
+	public static function seal_opt_out( string $email ): string {
+		try {
+			$nonce  = random_bytes( SODIUM_CRYPTO_SECRETBOX_NONCEBYTES );
+			$sealed = $nonce . sodium_crypto_secretbox( self::hash_email( $email ), $nonce, self::opt_out_key() );
+
+			return sodium_bin2base64( $sealed, SODIUM_BASE64_VARIANT_URLSAFE_NO_PADDING );
+		} catch ( \Throwable $throwable ) {
+			unset( $throwable );
+			return '';
+		}
+	}
+
+	/**
+	 * Open a sealed opt-out value from an unsubscribe link.
+	 *
+	 * @since 1.1.7
+	 *
+	 * @param string $value Sealed value from the URL.
+	 *
+	 * @return string Suppression hash, or an empty string when the value is not ours.
+	 */
+	public static function open_opt_out( string $value ): string {
+		try {
+			$sealed = sodium_base642bin( $value, SODIUM_BASE64_VARIANT_URLSAFE_NO_PADDING );
+			$hash   = sodium_crypto_secretbox_open(
+				substr( $sealed, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES ),
+				substr( $sealed, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES ),
+				self::opt_out_key()
+			);
+		} catch ( \Throwable $throwable ) {
+			unset( $throwable );
+			return '';
+		}
+
+		return is_string( $hash ) && 1 === preg_match( '/^[a-f0-9]{64}$/', $hash ) ? $hash : '';
+	}
+
+	/**
+	 * Get the key for sealed opt-out values.
+	 *
+	 * @since 1.1.7
+	 *
+	 * @return string 32-byte key.
+	 */
+	private static function opt_out_key(): string {
+		return hash_hmac( 'sha256', 'cartbay_unsubscribe', wp_salt( 'auth' ), true );
+	}
+
+	/**
 	 * Create a restore token for a session, store hash, return plain token.
 	 *
 	 * @since 1.0.0

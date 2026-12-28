@@ -147,6 +147,40 @@ if ( ! class_exists( 'WP_REST_Response' ) ) {
 		}
 
 		/**
+		 * Response headers.
+		 *
+		 * @since 1.1.7
+		 *
+		 * @var array<string, string>
+		 */
+		private array $headers = array();
+
+		/**
+		 * Set a response header.
+		 *
+		 * @since 1.1.7
+		 *
+		 * @param string $key   Header name.
+		 * @param string $value Header value.
+		 *
+		 * @return void
+		 */
+		public function header( string $key, string $value ): void {
+			$this->headers[ $key ] = $value;
+		}
+
+		/**
+		 * Return the response headers.
+		 *
+		 * @since 1.1.7
+		 *
+		 * @return array<string, string> Headers.
+		 */
+		public function get_headers(): array {
+			return $this->headers;
+		}
+
+		/**
 		 * Return the HTTP status code.
 		 *
 		 * @since 1.0.0

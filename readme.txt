@@ -6,7 +6,7 @@ Tested up to: 7.2
 Requires PHP: 8.0
 WC requires at least: 9.8
 WC tested up to: 11.3
-Stable tag: 1.1.6
+Stable tag: 1.1.7
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -123,7 +123,7 @@ Open **WooCommerce > CartBay > Templates** and click **Edit in WooCommerce** for
 
 = Can I send only the first reminder? =
 
-Yes. Open **WooCommerce > CartBay > Recovery Sequence**, untick **Send this reminder** for emails 2 and 3, and save. The same switch is the **Enable this email notification** box of each recovery email in WooCommerce. New abandoned carts then get one email. Emails already waiting for a reminder you turned off are cancelled when they fall due. Turning a reminder back on applies to carts abandoned after that.
+Yes. Open **WooCommerce > CartBay > Recovery Sequence**, untick **Send this reminder** for emails 2 and 3, and save. The same switch is the **Enable this email notification** box of each recovery email in WooCommerce. New abandoned carts then get one email. Emails already waiting for a reminder you turned off are cancelled when they fall due. If you turn a reminder back on, new abandoned carts get it again, and so do emails already queued for it that are not due yet.
 
 = Does CartBay use a separate database? =
 
@@ -187,27 +187,24 @@ To regenerate the compiled assets from source, run these commands in the plugin 
 
 == Changelog ==
 
+= 1.1.7 =
+* Improved: removing consent at checkout is now more reliable. If the request does not get through, CartBay tries again, also on the next visit to the checkout, and an expired page no longer blocks it.
+* Improved: an unsubscribe link keeps working after the saved cart is deleted, and always blocks the address the email was sent to. This applies to emails sent from this version on.
+* Improved: an order that waits on hold for payment, such as a bank transfer or cheque, no longer claims a cart the shopper started after ordering.
+* Added: a limit of 3 open carts per email address in 24 hours, which reduces unwanted reminders when someone enters another person's address. Developers can change this with the `cartbay_max_open_carts_per_email` filter.
+* Improved: matching a paid order loads fewer saved carts on busy stores.
+* Fixed: Trigger Test Flow could show "Some prices have changed" on stores with prices including tax.
+* Fixed: on stores without High-Performance Order Storage, deleting CartBay with data removal turned on could permanently delete shop orders (WooCommerce older than 11.4), or leave saved carts and their email addresses behind. Update before deleting CartBay.
+
 = 1.1.6 =
-* Fixed: unticking **Enable this email notification** for a recovery email in WooCommerce now stops that email. If you unticked one before this update, your store stops sending it now. Emails already queued for it stay in the Pending Queue until they fall due, then are cancelled.
 * Added: a **Send this reminder** switch for each step on the Recovery Sequence screen, and an On/Off column on the Templates screen.
-* Fixed: turning recovery sending off now also stops emails that were already scheduled. Each one is cancelled when it falls due and is not sent later.
-* Fixed: marking an already paid order as completed could count a newer cart as recovered by that older order.
-* Fixed: one order could recover two carts and count its revenue twice.
-* Fixed: running the setup wizard again turned every coupon off.
-* Fixed: recovery through a restore link was not recorded on Block Checkout when the shopper paid with a different email.
-* Fixed: unticking the consent box while the cart was still being saved could leave the cart saved.
-* Fixed: opening a recovery link with items still in the cart could add them a second time. This also happened on stores where a discount plugin adds its own details to the cart, such as CampaignBay.
-* Fixed: shops that enter prices including tax showed "Some prices have changed" after a restore when nothing had changed.
-* Fixed: variations with non-Latin attribute names could be restored wrongly or added twice.
-* Fixed: opening the same recovery link again after emptying the cart showed an empty cart.
-* Fixed: after ten requests, the security limit could stop a shopper's cart from being saved or removed for longer than intended. Removing a saved cart now has its own limit.
-* Fixed: sessions past the retention period piled up on busy stores, because only 100 were removed each day.
-* Fixed: sending email 2 or 3 could also record email 1 as sent.
-* Fixed: each reactivation added another copy of the email templates.
-* Fixed: a background job could be queued twice and then run twice every time. The update clears the extra copy.
-* Fixed: with the consent box set to start unticked, a shopper who had ticked it before could find it already ticked on the block checkout, and CartBay then saved the cart when the page opened.
-* Fixed: a paid order from an email address used with Trigger Test Flow could count the test cart as recovered revenue.
-* Fixed: selecting Unsubscribe in a test email stopped later test flows to that address.
+* Improved: a recovery email you turned off in WooCommerce, or all sending turned off in CartBay, now also stops emails that were already scheduled. Each one is cancelled when it falls due. If you unticked **Enable this email notification** before this update, your store stops sending that email now.
+* Improved: recovered revenue is more accurate. One order recovers one cart, completing a paid order no longer claims a newer cart, test carts never count, and restore links are tracked on Block Checkout when the shopper pays with a different email.
+* Improved: restoring a cart no longer adds items twice, handles non-Latin variation names, works again after the cart was emptied, and shows the price notice only when a price changed.
+* Improved: the saved cart follows the consent box more closely, including when it is unticked during a save or starts unticked on the block checkout. Removing a saved cart has its own request limit.
+* Improved: background jobs no longer run twice, and expired carts are cleaned up faster on busy stores.
+* Fixed: running the setup wizard again turned every coupon off, and each reactivation added another copy of the email templates.
+* Fixed: sending email 2 or 3 could record email 1 as sent, and unsubscribing from a test email stopped later test flows.
 
 = 1.1.5 =
 * Updated: tested with WordPress 7.2.
@@ -259,6 +256,9 @@ To regenerate the compiled assets from source, run these commands in the plugin 
 * Initial release.
 
 == Upgrade Notice ==
+
+= 1.1.7 =
+Important: fixes a bug where deleting CartBay with data removal on could delete shop orders on stores without HPOS. Update before you delete the plugin. Consent removal and unsubscribe are also more reliable.
 
 = 1.1.6 =
 Recovery emails you unticked in WooCommerce now really stop, and turning sending off cancels scheduled emails. Check your settings after updating.
