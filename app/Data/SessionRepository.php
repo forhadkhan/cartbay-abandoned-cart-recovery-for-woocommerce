@@ -7,6 +7,7 @@
 
 namespace WPAnchorBay\CartBay\Data;
 
+use WPAnchorBay\CartBay\Recovery\CaptureService;
 use WC_Order;
 use WP_Error;
 
@@ -242,14 +243,52 @@ class SessionRepository {
 			return null;
 		}
 
-		$abandoned = $this->get_recent_sessions_by_email( $sanitized_email, array( 'wc-cartbay-abandoned' ), $retention_days, 1 );
-		if ( isset( $abandoned[0] ) ) {
-			return $abandoned[0];
+		foreach ( array( 'wc-cartbay-abandoned', 'wc-cartbay-captured' ) as $status ) {
+			// Every session is fetched, so a newer test cart cannot hide a real one.
+			foreach ( $this->get_recent_sessions_by_email( $sanitized_email, array( $status ), $retention_days ) as $session ) {
+				if ( ! self::is_test_session( $session ) ) {
+					return $session;
+				}
+			}
 		}
 
-		$captured = $this->get_recent_sessions_by_email( $sanitized_email, array( 'wc-cartbay-captured' ), $retention_days, 1 );
+		return null;
+	}
 
-		return $captured[0] ?? null;
+	/**
+	 * Whether a session was created by the admin test flow.
+	 *
+	 * The created-via value is checked rather than the capture source, which a
+	 * later checkout capture overwrites.
+	 *
+	 * @since 1.1.6
+	 *
+	 * @param WC_Order $session CartBay session order.
+	 *
+	 * @return bool
+	 */
+	public static function is_test_session( WC_Order $session ): bool {
+		return 'cartbay-test' === $session->get_created_via();
+	}
+
+	/**
+	 * Find the shopper's sessions that are still captured.
+	 *
+	 * @since 1.1.6
+	 *
+	 * @param string $email          Customer email.
+	 * @param int    $retention_days Retention window.
+	 *
+	 * @return array<int, WC_Order> Matching sessions, newest first.
+	 */
+	public function find_captured_by_email( string $email, int $retention_days ): array {
+		$sanitized_email = sanitize_email( $email );
+
+		if ( '' === $sanitized_email ) {
+			return array();
+		}
+
+		return $this->get_recent_sessions_by_email( $sanitized_email, array( 'wc-cartbay-captured' ), $retention_days, 10 );
 	}
 
 	/**
@@ -312,6 +351,43 @@ class SessionRepository {
 		// phpcs:enable WordPress.DB.SlowDBQuery.slow_db_query_meta_key, WordPress.DB.SlowDBQuery.slow_db_query_meta_value
 
 		return $orders[0] ?? null;
+	}
+
+	/**
+	 * Find the session that a given order already recovered.
+	 *
+	 * The stored order ID is compared again in PHP: if order storage ignored the
+	 * meta arguments, the query would return unrelated sessions.
+	 *
+	 * @since 1.1.6
+	 *
+	 * @param int $order_id WooCommerce order ID.
+	 *
+	 * @return WC_Order|null Matching session.
+	 */
+	public function find_by_recovered_order_id( int $order_id ): ?WC_Order {
+		if ( $order_id <= 0 ) {
+			return null;
+		}
+
+		// phpcs:disable WordPress.DB.SlowDBQuery.slow_db_query_meta_key, WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- WC CRUD lookup by CartBay-owned recovered order ID.
+		$orders = $this->query_orders(
+			array(
+				'status'     => array( 'wc-cartbay-recovered' ),
+				'meta_key'   => '_cartbay_recovered_order_id',
+				'meta_value' => absint( $order_id ),
+				'limit'      => 10,
+			)
+		);
+		// phpcs:enable WordPress.DB.SlowDBQuery.slow_db_query_meta_key, WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+
+		foreach ( $orders as $order ) {
+			if ( absint( $order->get_meta( '_cartbay_recovered_order_id', true ) ) === $order_id ) {
+				return $order;
+			}
+		}
+
+		return null;
 	}
 
 	/**
@@ -385,19 +461,40 @@ class SessionRepository {
 		$settings       = get_option( 'cartbay_settings', array() );
 		$retention_days = isset( $settings['data_retention_days'] ) ? max( 7, min( 90, absint( $settings['data_retention_days'] ) ) ) : 30;
 
-		foreach ( $this->get_expired_sessions( $retention_days ) as $order ) {
-			// Cancel any pending recovery email actions for this session. Action
-			// Scheduler matches args exactly, and each step is scheduled with
-			// [session_id, step_index] for the three recovery emails.
-			if ( function_exists( 'as_unschedule_all_actions' ) ) {
-				for ( $step = 0; $step < 3; $step++ ) {
-					as_unschedule_all_actions( 'cartbay_send_recovery_email', array( $order->get_id(), $step ), 'cartbay' );
+		$seen = array();
+
+		// Up to 20 batches of 100 per daily run.
+		for ( $run = 0; $run < 20; $run++ ) {
+			$batch    = $this->get_expired_sessions( $retention_days, 100 );
+			$progress = false;
+
+			foreach ( $batch as $order ) {
+				$session_id = $order->get_id();
+				if ( isset( $seen[ $session_id ] ) ) {
+					continue;
 				}
-				as_unschedule_all_actions( 'cartbay_detect_session_abandonment', array( $order->get_id() ), 'cartbay' );
+				$seen[ $session_id ] = true;
+				$progress            = true;
+
+				// Cancel any pending recovery email actions for this session. Action
+				// Scheduler matches args exactly, and each step is scheduled with
+				// [session_id, step_index] for the three recovery emails.
+				if ( function_exists( 'as_unschedule_all_actions' ) ) {
+					for ( $step = 0; $step < 3; $step++ ) {
+						as_unschedule_all_actions( 'cartbay_send_recovery_email', array( $session_id, $step ), 'cartbay' );
+					}
+					as_unschedule_all_actions( 'cartbay_detect_session_abandonment', array( $session_id ), 'cartbay' );
+				}
+
+				// Force delete (skip trash).
+				$order->delete( true );
 			}
 
-			// Force delete (skip trash).
-			$order->delete( true );
+			// A short batch was the last one. A batch of only repeats means the
+			// deletes are not taking effect.
+			if ( ! $progress || count( $batch ) < 100 ) {
+				break;
+			}
 		}
 	}
 
@@ -492,6 +589,13 @@ class SessionRepository {
 			$sanitized = array();
 
 			foreach ( $value as $nested_key => $nested_value ) {
+				// Non-Latin attribute names and term slugs are percent-encoded,
+				// which the generic cleanup below would strip.
+				if ( 'variation' === $nested_key && is_array( $nested_value ) ) {
+					$sanitized['variation'] = CaptureService::sanitize_variation( $nested_value );
+					continue;
+				}
+
 				if ( is_string( $nested_key ) ) {
 					$sanitized[ sanitize_key( $nested_key ) ] = $this->sanitize_meta_value( $nested_value );
 					continue;

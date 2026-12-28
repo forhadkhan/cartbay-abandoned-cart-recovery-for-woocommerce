@@ -1034,20 +1034,8 @@ class Plugin {
 		}
 
 		$session = $sessions[0];
-		$email   = $session->get_billing_email();
 
-		// Create suppression post.
-		$hash = TokenHelper::hash_email( $email );
-		if ( ! get_page_by_path( $hash, OBJECT, 'cartbay_suppressed' ) ) {
-			wp_insert_post(
-				array(
-					'post_type'   => 'cartbay_suppressed',
-					'post_status' => 'publish',
-					'post_name'   => $hash,
-					'post_title'  => $hash,
-				)
-			);
-		}
+		$this->suppress_session_email( $session );
 
 		// Update session status to suppressed, cancel pending emails.
 		// A recovered session keeps its status so the recovery record is not pruned.
@@ -1070,6 +1058,38 @@ class Plugin {
 
 		wp_safe_redirect( home_url( '/?cartbay_unsub=success' ) );
 		exit;
+	}
+
+	/**
+	 * Block later reminders to the email address of an unsubscribed session.
+	 *
+	 * The test flow only emails the signed-in admin, so its unsubscribe link
+	 * must not block that address: no screen can undo the block.
+	 *
+	 * @since 1.1.6
+	 *
+	 * @param \WC_Order $session CartBay session order.
+	 *
+	 * @return void
+	 */
+	private function suppress_session_email( \WC_Order $session ): void {
+		if ( 'test' === $session->get_meta( '_cartbay_source', true ) ) {
+			return;
+		}
+
+		$hash = TokenHelper::hash_email( $session->get_billing_email() );
+		if ( get_page_by_path( $hash, OBJECT, 'cartbay_suppressed' ) ) {
+			return;
+		}
+
+		wp_insert_post(
+			array(
+				'post_type'   => 'cartbay_suppressed',
+				'post_status' => 'publish',
+				'post_name'   => $hash,
+				'post_title'  => $hash,
+			)
+		);
 	}
 
 	/**
