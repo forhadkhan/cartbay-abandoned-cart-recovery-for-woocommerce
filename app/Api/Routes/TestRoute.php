@@ -231,24 +231,28 @@ class TestRoute {
 	 * @return array<string, mixed> Cart snapshot.
 	 */
 	private function build_test_snapshot( \WC_Product $product ): array {
-		$price = (float) $product->get_price();
+		// Line amounts exclude tax and the total includes it, as in a real capture.
+		$net   = (float) wc_get_price_excluding_tax( $product );
+		$gross = (float) wc_get_price_including_tax( $product );
 
 		return array(
 			'items'           => array(
 				array(
-					'product_id'     => $product->get_id(),
-					'variation_id'   => 0,
-					'quantity'       => 1,
-					'variation'      => array(),
-					'cart_item_data' => array(),
-					'product_name'   => $product->get_name(),
-					'line_subtotal'  => $price,
-					'line_total'     => $price,
+					'product_id'        => $product->get_id(),
+					'variation_id'      => 0,
+					'quantity'          => 1,
+					'variation'         => array(),
+					'cart_item_data'    => array(),
+					'product_name'      => $product->get_name(),
+					'line_subtotal'     => $net,
+					'line_subtotal_tax' => $gross - $net,
+					'line_total'        => $net,
+					'line_tax'          => $gross - $net,
 				),
 			),
 			'currency'        => get_woocommerce_currency(),
 			'cart_item_count' => 1,
-			'grand_total'     => $price,
+			'grand_total'     => $gross,
 			'captured_at'     => time(),
 		);
 	}

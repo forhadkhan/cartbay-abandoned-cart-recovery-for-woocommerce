@@ -66,6 +66,15 @@ if ( ! class_exists( 'WC_Order' ) ) {
 		public function update_meta_data( string $key, mixed $value ): void {}
 
 		/**
+		 * Delete every order meta value stored under a key.
+		 *
+		 * @param string $key Meta key.
+		 *
+		 * @return void
+		 */
+		public function delete_meta_data( string $key ): void {}
+
+		/**
 		 * Add order meta, optionally keeping earlier values for the same key.
 		 *
 		 * @param string $key    Meta key.
@@ -84,6 +93,13 @@ if ( ! class_exists( 'WC_Order' ) ) {
 		public function save(): int {
 			return 0;
 		}
+
+		/**
+		 * Save only the order metadata.
+		 *
+		 * @return void
+		 */
+		public function save_meta_data(): void {}
 
 		/**
 		 * Return the normalized status slug.
@@ -816,6 +832,10 @@ if ( ! function_exists( 'wc_get_checkout_url' ) ) {
 	 * @return string
 	 */
 	function wc_get_price_excluding_tax( WC_Product $product, array $args = array() ): float|string {
+		return 0.0;
+	}
+
+	function wc_get_price_including_tax( WC_Product $product, array $args = array() ): float|string {
 		return 0.0;
 	}
 

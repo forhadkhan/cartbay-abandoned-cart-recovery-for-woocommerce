@@ -98,6 +98,8 @@ class RecoveryMatcherTest extends TestCase {
 		$order->shouldReceive( 'get_billing_email' )->andReturn( 'buyer@example.com' );
 		$order->shouldReceive( 'get_total' )->andReturn( '25.00' );
 		$order->shouldReceive( 'get_date_paid' )->andReturn( null );
+		$order->shouldReceive( 'get_date_created' )->andReturn( null );
+		$order->shouldReceive( 'update_meta_data', 'save_meta_data' );
 		$order->shouldReceive( 'get_meta' )->andReturnUsing(
 			static fn( $key ) => '_cartbay_session_id' === $key ? 42 : ''
 		);
@@ -172,6 +174,8 @@ class RecoveryMatcherTest extends TestCase {
 	/**
 	 * An on-hold order stops the sequence but is not attributed as recovered.
 	 *
+	 * The session is flagged, so the shopper's next cart cannot reuse it.
+	 *
 	 * @since 1.1.3
 	 *
 	 * @return void
@@ -179,7 +183,8 @@ class RecoveryMatcherTest extends TestCase {
 	public function test_on_hold_order_is_not_attributed_as_recovered(): void {
 		$session = $this->session( 'cartbay-abandoned', 1700000000 );
 		$session->shouldNotReceive( 'set_status' );
-		$session->shouldNotReceive( 'update_meta_data' );
+		$session->shouldReceive( 'update_meta_data' )->once()->with( OrderGuard::ORDERED_META_KEY, 900 );
+		$session->shouldReceive( 'save' )->once();
 
 		$this->matcher_for( $session )->handle_status_change( 900, 'pending', 'on-hold', $this->order( 'on-hold' ) );
 
@@ -396,6 +401,7 @@ class RecoveryMatcherTest extends TestCase {
 		$order = Mockery::mock( 'WC_Order' );
 		$order->shouldReceive( 'get_id' )->andReturn( 900 );
 		$order->shouldReceive( 'get_status' )->andReturn( 'processing' );
+		$order->shouldReceive( 'get_date_paid' )->andReturn( null );
 		$order->shouldReceive( 'get_billing_email' )->andReturn( 'buyer@example.com' );
 		$order->shouldReceive( 'get_meta' )->andReturnUsing(
 			static fn( $key ) => '_cartbay_session_id' === $key ? 42 : ( '_cartbay_restore_token_hash' === $key ? 'abc' : '' )
@@ -424,11 +430,36 @@ class RecoveryMatcherTest extends TestCase {
 					return array();
 				}
 				$found = array( $test, $real );
-				return $args['limit'] > 0 ? array_slice( $found, 0, $args['limit'] ) : $found;
+				return $args['limit'] > 0 ? array_slice( $found, ( $args['paged'] - 1 ) * $args['limit'], $args['limit'] ) : $found;
 			}
 		);
 
 		$this->assertSame( $real, ( new SessionRepository() )->find_latest_recoverable_by_email( 'buyer@example.com', 30 ) );
+	}
+
+	/**
+	 * The lookup loads small pages and stops at the first real cart.
+	 *
+	 * @since 1.1.7
+	 *
+	 * @return void
+	 */
+	public function test_email_lookup_pages_until_the_first_real_cart(): void {
+		$found   = array_fill( 0, 12, $this->session( 'cartbay-abandoned', 1700000000, 'cartbay-test' ) );
+		$real    = $this->session( 'cartbay-abandoned', 1690000000 );
+		$found[] = $real;
+		$found   = array_merge( $found, array_fill( 0, 50, $this->session( 'cartbay-abandoned', 1680000000 ) ) );
+		$loaded  = 0;
+		Functions\when( 'wc_get_orders' )->alias(
+			static function ( $args ) use ( $found, &$loaded ) {
+				$page    = $args['limit'] > 0 ? array_slice( $found, ( $args['paged'] - 1 ) * $args['limit'], $args['limit'] ) : $found;
+				$loaded += count( $page );
+				return $page;
+			}
+		);
+
+		$this->assertSame( $real, ( new SessionRepository() )->find_latest_recoverable_by_email( 'buyer@example.com', 30 ) );
+		$this->assertSame( 20, $loaded );
 	}
 
 	/**

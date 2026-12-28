@@ -12,6 +12,7 @@ use Brain\Monkey\Functions;
 use Mockery;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
+use WPAnchorBay\CartBay\Api\Routes\TestRoute;
 use WPAnchorBay\CartBay\Data\SessionRepository;
 use WPAnchorBay\CartBay\Recovery\CaptureService;
 use WPAnchorBay\CartBay\Recovery\NotificationService;
@@ -264,6 +265,34 @@ class RestoreCartTest extends TestCase {
 		$product = Mockery::mock( 'WC_Product' );
 
 		$this->assertFalse( $method->invoke( $service, array( 'line_subtotal' => 34.48 ), $product, 2 ) );
+	}
+
+	/**
+	 * The test flow must save prices the way a real capture does.
+	 */
+	public function test_an_unchanged_test_cart_reports_no_price_change(): void {
+		Functions\when( 'wc_get_price_excluding_tax' )->justReturn( 17.24 );
+		Functions\when( 'wc_get_price_including_tax' )->justReturn( 20.0 );
+		Functions\when( 'get_woocommerce_currency' )->justReturn( 'EUR' );
+		$product = Mockery::mock( 'WC_Product' );
+		$product->shouldReceive( 'get_id' )->andReturn( 13 );
+		$product->shouldReceive( 'get_name' )->andReturn( 'Perfume' );
+		$product->shouldReceive( 'get_price' )->andReturn( '20' );
+
+		$route = new TestRoute( Mockery::mock( NotificationService::class ) );
+		$build = new ReflectionMethod( $route, 'build_test_snapshot' );
+		$build->setAccessible( true );
+		$snapshot = $build->invoke( $route, $product );
+
+		$service = new RestoreService(
+			Mockery::mock( SessionRepository::class ),
+			Mockery::mock( NotificationService::class )
+		);
+		$changed = new ReflectionMethod( $service, 'item_price_changed' );
+		$changed->setAccessible( true );
+
+		$this->assertFalse( $changed->invoke( $service, $snapshot['items'][0], $product, 1 ) );
+		$this->assertSame( 20.0, $snapshot['grand_total'] );
 	}
 
 	/**

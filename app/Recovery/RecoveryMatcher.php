@@ -26,6 +26,25 @@ defined( 'ABSPATH' ) || exit;
 class RecoveryMatcher {
 
 	/**
+	 * Order meta key holding the session an unpaid order was matched to, or
+	 * NO_MATCH. Payment can arrive days later and must not pick a newer cart.
+	 *
+	 * @since 1.1.7
+	 *
+	 * @var string
+	 */
+	public const MATCH_META_KEY = '_cartbay_matched_session_id';
+
+	/**
+	 * Stored when an unpaid order matched no session.
+	 *
+	 * @since 1.1.7
+	 *
+	 * @var string
+	 */
+	private const NO_MATCH = 'none';
+
+	/**
 	 * Session repository instance.
 	 *
 	 * @since 1.0.0
@@ -151,8 +170,10 @@ class RecoveryMatcher {
 			return;
 		}
 
-		if ( in_array( $to, OrderGuard::ordered_statuses(), true ) ) {
-			$this->match( $order );
+		$ordered = OrderGuard::ordered_statuses();
+		if ( in_array( $to, $ordered, true ) ) {
+			// A cancelled order was placed earlier too, often from on hold.
+			$this->match( $order, 'cancelled' === $from || in_array( $from, $ordered, true ) );
 		}
 	}
 
@@ -161,11 +182,12 @@ class RecoveryMatcher {
 	 *
 	 * @since 1.0.0
 	 *
-	 * @param WC_Order $order Completed WooCommerce order.
+	 * @param WC_Order $order       WooCommerce order.
+	 * @param bool     $was_ordered Whether the order had an ordered status or was cancelled before.
 	 *
 	 * @return void
 	 */
-	private function match( WC_Order $order ): void {
+	private function match( WC_Order $order, bool $was_ordered = false ): void {
 		// Skip CartBay session orders.
 		if ( strpos( $order->get_status(), 'cartbay' ) !== false ) {
 			return;
@@ -181,8 +203,19 @@ class RecoveryMatcher {
 		$settings       = get_option( 'cartbay_settings', array() );
 		$retention_days = absint( $settings['data_retention_days'] ?? 30 );
 
+		$is_paid       = in_array( $order->get_status(), array( 'processing', 'completed' ), true );
+		$stored_match  = (string) $order->get_meta( self::MATCH_META_KEY, true );
+		$ordered_since = $this->ordered_since( $order, $was_ordered );
+
 		$attribution_source = 'email_hash';
-		$session            = $this->find_attributed_session( $order, $email, $retention_days, $attribution_source );
+		$session            = $this->find_attributed_session( $order, $email, $retention_days, $attribution_source, $stored_match, $ordered_since );
+
+		// Also stored when an order placed before 1.1.7 is paid: the payment hook
+		// runs a second match and must reach the same answer.
+		if ( '' === $stored_match && ( ! $is_paid || $was_ordered ) ) {
+			$order->update_meta_data( self::MATCH_META_KEY, $session ? (string) $session->get_id() : self::NO_MATCH );
+			$order->save_meta_data();
+		}
 
 		if ( ! $session ) {
 			return;
@@ -191,12 +224,20 @@ class RecoveryMatcher {
 		// The shopper has bought, so their other captured carts must not start a
 		// sequence either. The send guard alone can miss this: a block checkout
 		// draft order is created before the cart it belongs to is captured.
-		$this->flag_open_captures( $order, $email, $retention_days, $session->get_id() );
+		// With a stored match this was done when the order was placed, and any
+		// capture found now belongs to a newer cart.
+		if ( '' === $stored_match ) {
+			$this->flag_open_captures( $order, $email, $retention_days, $session->get_id(), $ordered_since );
+		}
 
 		$abandoned_at = absint( $session->get_meta( '_cartbay_abandoned_at', true ) );
 		if ( 'cartbay-abandoned' !== $session->get_status() && 0 === $abandoned_at ) {
 			// Flag the session so the abandonment job leaves it captured: it is
 			// neither abandoned nor recovered, and never enters the email sequence.
+			if ( absint( $session->get_meta( OrderGuard::ORDERED_META_KEY, true ) ) === $order->get_id() ) {
+				return;
+			}
+
 			$session->update_meta_data( OrderGuard::ORDERED_META_KEY, $order->get_id() );
 			$session->save();
 			$this->sessions->add_event(
@@ -212,7 +253,11 @@ class RecoveryMatcher {
 
 		// Statuses such as on-hold stop the sequence (see the send guard) but are
 		// not a paid order, so they are never attributed as recovered revenue.
-		if ( ! in_array( $order->get_status(), array( 'processing', 'completed' ), true ) ) {
+		if ( ! $is_paid ) {
+			// The same browser must start a fresh session for its next cart, or
+			// paying this order would recover that cart instead.
+			$session->update_meta_data( OrderGuard::ORDERED_META_KEY, $order->get_id() );
+			$session->save();
 			return;
 		}
 
@@ -272,10 +317,12 @@ class RecoveryMatcher {
 	 * @param string   $email              Billing email.
 	 * @param int      $retention_days     Retention window.
 	 * @param string   $attribution_source Attribution source output.
+	 * @param string   $stored_match       Match stored while the order was unpaid, if any.
+	 * @param int      $ordered_since      When the shopper ordered, 0 when unknown.
 	 *
 	 * @return WC_Order|null Matching session.
 	 */
-	private function find_attributed_session( WC_Order $order, string $email, int $retention_days, string &$attribution_source ): ?WC_Order {
+	private function find_attributed_session( WC_Order $order, string $email, int $retention_days, string &$attribution_source, string $stored_match, int $ordered_since ): ?WC_Order {
 		$session_id = absint( $order->get_meta( '_cartbay_session_id', true ) );
 		if ( $session_id > 0 ) {
 			$session = $this->sessions->find_by_session_id( $session_id );
@@ -296,10 +343,15 @@ class RecoveryMatcher {
 			}
 		}
 
+		if ( '' !== $stored_match ) {
+			$session = $this->sessions->find_by_session_id( absint( $stored_match ) );
+
+			return $session && $this->can_be_recovered( $session ) ? $session : null;
+		}
+
 		$session = $this->sessions->find_latest_recoverable_by_email( $email, $retention_days );
-		if ( $session && $this->is_newer_than_payment( $session, $order ) ) {
-			// An order moving through a custom status after it was paid must not
-			// claim a cart the shopper started since.
+		if ( $session && $this->is_newer_than_order( $session, $ordered_since ) ) {
+			// The order must not claim a cart the shopper started since.
 			return null;
 		}
 
@@ -335,12 +387,13 @@ class RecoveryMatcher {
 	 * @param string   $email          Billing email.
 	 * @param int      $retention_days Retention window.
 	 * @param int      $matched_id     Session the order was matched to.
+	 * @param int      $ordered_since  When the shopper ordered, 0 when unknown.
 	 *
 	 * @return void
 	 */
-	private function flag_open_captures( WC_Order $order, string $email, int $retention_days, int $matched_id ): void {
+	private function flag_open_captures( WC_Order $order, string $email, int $retention_days, int $matched_id, int $ordered_since ): void {
 		foreach ( $this->sessions->find_captured_by_email( $email, $retention_days ) as $capture ) {
-			if ( $capture->get_id() === $matched_id || $this->is_newer_than_payment( $capture, $order ) ) {
+			if ( $capture->get_id() === $matched_id || $this->is_newer_than_order( $capture, $ordered_since ) ) {
 				continue;
 			}
 
@@ -350,24 +403,42 @@ class RecoveryMatcher {
 	}
 
 	/**
-	 * Whether a session was started after the order had been paid.
+	 * Get the latest time a cart can have been started and still belong to an order.
 	 *
-	 * @since 1.1.6
+	 * An order that was on hold or cancelled before 1.1.7 has no stored match, so its
+	 * creation date is used: the payment date would let in carts started while it waited.
 	 *
-	 * @param WC_Order $session CartBay session order.
-	 * @param WC_Order $order   WooCommerce order.
+	 * @since 1.1.7
 	 *
-	 * @return bool False when the order has no paid date.
+	 * @param WC_Order $order       WooCommerce order.
+	 * @param bool     $was_ordered Whether the order had an ordered status or was cancelled before.
+	 *
+	 * @return int Unix timestamp, or 0 when the order has no such date.
 	 */
-	private function is_newer_than_payment( WC_Order $session, WC_Order $order ): bool {
-		$paid = $order->get_date_paid();
-		if ( ! $paid ) {
+	private function ordered_since( WC_Order $order, bool $was_ordered ): int {
+		$date = $was_ordered ? $order->get_date_created() : $order->get_date_paid();
+
+		return $date ? $date->getTimestamp() : 0;
+	}
+
+	/**
+	 * Whether a session was started after the shopper ordered.
+	 *
+	 * @since 1.1.7
+	 *
+	 * @param WC_Order $session       CartBay session order.
+	 * @param int      $ordered_since When the shopper ordered, 0 when unknown.
+	 *
+	 * @return bool
+	 */
+	private function is_newer_than_order( WC_Order $session, int $ordered_since ): bool {
+		if ( $ordered_since <= 0 ) {
 			return false;
 		}
 
 		$created = $session->get_date_created();
 
-		return $created && $created->getTimestamp() > $paid->getTimestamp();
+		return $created && $created->getTimestamp() > $ordered_since;
 	}
 
 	/**
