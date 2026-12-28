@@ -183,6 +183,59 @@ class OrderGuardTest extends TestCase {
 	}
 
 	/**
+	 * Cleanup takes further batches until one comes back short.
+	 *
+	 * @since 1.1.6
+	 *
+	 * @return void
+	 */
+	public function test_prune_expired_continues_past_one_hundred_and_ends(): void {
+		$build = static function ( int $id ) {
+			$order = Mockery::mock( 'WC_Order' );
+			$order->shouldReceive( 'get_id' )->andReturn( $id );
+			$order->shouldReceive( 'delete' )->once()->with( true );
+			return $order;
+		};
+
+		Functions\expect( 'wc_get_orders' )
+			->twice()
+			->andReturn( array_map( $build, range( 1, 100 ) ), array_map( $build, range( 101, 105 ) ) );
+		Functions\when( 'as_unschedule_all_actions' )->justReturn();
+
+		$this->define_time_constants();
+		( new SessionRepository() )->prune_expired();
+
+		$this->addToAssertionCount( 1 );
+	}
+
+	/**
+	 * Cleanup stops when deleting has no effect and the same rows come back.
+	 *
+	 * @since 1.1.6
+	 *
+	 * @return void
+	 */
+	public function test_prune_expired_stops_when_nothing_is_removed(): void {
+		$orders = array_map(
+			static function ( int $id ) {
+				$order = Mockery::mock( 'WC_Order' );
+				$order->shouldReceive( 'get_id' )->andReturn( $id );
+				$order->shouldReceive( 'delete' )->once()->with( true );
+				return $order;
+			},
+			range( 1, 100 )
+		);
+
+		Functions\expect( 'wc_get_orders' )->twice()->andReturn( $orders );
+		Functions\when( 'as_unschedule_all_actions' )->justReturn();
+
+		$this->define_time_constants();
+		( new SessionRepository() )->prune_expired();
+
+		$this->addToAssertionCount( 1 );
+	}
+
+	/**
 	 * Define WordPress time constants the repository relies on.
 	 *
 	 * @since 1.1.3

@@ -21,6 +21,15 @@ defined( 'ABSPATH' ) || exit;
  * @since 1.0.0
  */
 class RestoreService {
+	/**
+	 * Units already counted per cart line during the current restore.
+	 *
+	 * @since 1.1.6
+	 *
+	 * @var array<string, int>
+	 */
+	private array $claimed_quantities = array();
+
 
 	/**
 	 * Session repository instance.
@@ -97,15 +106,17 @@ class RestoreService {
 
 		// Idempotency: if this exact recovery link already rebuilt the cart in
 		// this browser session, don't record another click or re-add items —
-		// just return the shopper to checkout. Prevents a double-click (or an
-		// impatient reload) from doubling quantities now that restore merges.
-		if ( function_exists( 'WC' ) && WC()->session
+		// just return the shopper to checkout without recording another click.
+		// An emptied cart is rebuilt again.
+		if ( function_exists( 'WC' ) && WC()->session && ! WC()->cart->is_empty()
 			&& hash_equals( (string) WC()->session->get( 'cartbay_restore_token_hash' ), $token_hash ) ) {
 			wp_safe_redirect( wc_get_checkout_url() );
 			exit;
 		}
 
 		$items = $this->get_restore_items( $session );
+
+		$this->claimed_quantities = array();
 
 		// Update last activity timestamp.
 		$session->update_meta_data( '_cartbay_last_activity_at', time() );
@@ -256,9 +267,9 @@ class RestoreService {
 		foreach ( $session->get_items() as $item ) {
 			$variation = array();
 			foreach ( $item->get_meta_data() as $meta ) {
-				$key = sanitize_key( (string) $meta->key );
+				$key = (string) $meta->key;
 				if ( str_starts_with( $key, 'pa_' ) || str_starts_with( $key, 'attribute_' ) ) {
-					$variation[ $key ] = sanitize_text_field( (string) $meta->value );
+					$variation += CaptureService::sanitize_variation( array( $key => $meta->value ) );
 				}
 			}
 
@@ -318,14 +329,59 @@ class RestoreService {
 			return $this->item_result( 'failed', $product_id, $variation_id, $name, $requested, 0, 'out_of_stock', false );
 		}
 
-		$variation      = isset( $item['variation'] ) && is_array( $item['variation'] ) ? $this->sanitize_restore_array( $item['variation'] ) : array();
+		$variation      = isset( $item['variation'] ) && is_array( $item['variation'] ) ? CaptureService::sanitize_variation( $item['variation'] ) : array();
 		$cart_item_data = isset( $item['cart_item_data'] ) && is_array( $item['cart_item_data'] ) ? $this->sanitize_restore_array( $item['cart_item_data'] ) : array();
 
-		$cart_item_key = WC()->cart->add_to_cart( $product_id, $quantity, $variation_id, $variation, $cart_item_data );
+		// Snapshots carry WooCommerce's own line identifiers,
+		// which would turn a restored item into a second line.
+		unset( $cart_item_data['key'], $cart_item_data['data_hash'] );
+
+		// A line whose saved ID is the plain product ID had no data of its own when it
+		// was added. Anything else saved on it came later from another plugin (a
+		// discount plugin, for example) and would turn it into a different line.
+		$saved_key = sanitize_key( (string) ( $item['cart_item_key'] ?? '' ) );
+		if ( '' !== $saved_key && WC()->cart->generate_cart_id( $product_id, $variation_id, $variation, array() ) === $saved_key ) {
+			$cart_item_data = array();
+		}
+
+		// Only add what the cart is still missing, so a shopper whose cart survived
+		// does not get the saved quantity a second time.
+		if ( '' !== $saved_key && WC()->cart->get_cart_item( $saved_key ) ) {
+			$existing_key = $saved_key;
+		} else {
+			$existing_key = WC()->cart->find_product_in_cart( WC()->cart->generate_cart_id( $product_id, $variation_id, $variation, $cart_item_data ) );
+		}
+		$in_cart = '' !== $existing_key ? (int) ( WC()->cart->get_cart_item( $existing_key )['quantity'] ?? 0 ) : 0;
+		// Two saved lines can share one cart line. Count each unit only once.
+		$claimed = $this->claimed_quantities[ $existing_key ] ?? 0;
+		$in_cart = max( 0, $in_cart - $claimed );
+
+		// Other cart lines can hold the same stock, and set_quantity() does not check it.
+		if ( $product->managing_stock() && ! $product->backorders_allowed() && null !== $product->get_stock_quantity() ) {
+			$held     = (int) ( WC()->cart->get_cart_item_quantities()[ $product->get_stock_managed_by_id() ] ?? 0 );
+			$quantity = min( $quantity, $in_cart + max( 0, (int) $product->get_stock_quantity() - $held ) );
+		}
+
+		if ( $quantity < 1 ) {
+			return $this->item_result( 'failed', $product_id, $variation_id, $name, $requested, 0, 'out_of_stock', false );
+		}
+
+		if ( $in_cart >= $quantity ) {
+			$cart_item_key = $existing_key;
+		} elseif ( '' !== $existing_key ) {
+			// Top up the line itself. add_to_cart() would open a second one when
+			// another plugin has written its own data onto it.
+			WC()->cart->set_quantity( $existing_key, $claimed + $quantity );
+			$cart_item_key = $existing_key;
+		} else {
+			$cart_item_key = WC()->cart->add_to_cart( $product_id, $quantity, $variation_id, $variation, $cart_item_data );
+		}
 
 		if ( ! $cart_item_key ) {
 			return $this->item_result( 'failed', $product_id, $variation_id, $name, $requested, 0, 'add_to_cart_failed', false );
 		}
+
+		$this->claimed_quantities[ $cart_item_key ] = ( $this->claimed_quantities[ $cart_item_key ] ?? 0 ) + $quantity;
 
 		$is_partial = $quantity < $requested;
 
@@ -390,7 +446,8 @@ class RestoreService {
 		}
 
 		$captured_unit = (float) $item['line_subtotal'] / $requested;
-		$current_unit  = (float) $product->get_price();
+		// The captured subtotal excludes tax, so the current price must too.
+		$current_unit = (float) wc_get_price_excluding_tax( $product );
 
 		return abs( $captured_unit - $current_unit ) > 0.01;
 	}

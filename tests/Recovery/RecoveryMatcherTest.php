@@ -22,6 +22,10 @@ if ( ! defined( 'MINUTE_IN_SECONDS' ) ) {
 	define( 'MINUTE_IN_SECONDS', 60 );
 }
 
+if ( ! defined( 'DAY_IN_SECONDS' ) ) {
+	define( 'DAY_IN_SECONDS', 86400 );
+}
+
 /**
  * Recovery matcher tests.
  *
@@ -70,6 +74,15 @@ class RecoveryMatcherTest extends TestCase {
 	}
 
 	/**
+	 * Captured sessions the repository double returns for the shopper.
+	 *
+	 * @since 1.1.6
+	 *
+	 * @var array<int, \Mockery\MockInterface>
+	 */
+	private array $other_captures = array();
+
+	/**
 	 * Build an order mock with the given status.
 	 *
 	 * @since 1.1.3
@@ -84,6 +97,7 @@ class RecoveryMatcherTest extends TestCase {
 		$order->shouldReceive( 'get_status' )->andReturn( $status );
 		$order->shouldReceive( 'get_billing_email' )->andReturn( 'buyer@example.com' );
 		$order->shouldReceive( 'get_total' )->andReturn( '25.00' );
+		$order->shouldReceive( 'get_date_paid' )->andReturn( null );
 		$order->shouldReceive( 'get_meta' )->andReturnUsing(
 			static fn( $key ) => '_cartbay_session_id' === $key ? 42 : ''
 		);
@@ -98,12 +112,14 @@ class RecoveryMatcherTest extends TestCase {
 	 *
 	 * @param string $status       Unprefixed session status.
 	 * @param int    $abandoned_at Abandonment timestamp.
+	 * @param string $created_via  How the session order was created.
 	 *
 	 * @return \Mockery\MockInterface
 	 */
-	private function session( string $status, int $abandoned_at ) {
+	private function session( string $status, int $abandoned_at, string $created_via = 'cartbay' ) {
 		$session = Mockery::mock( 'WC_Order' );
 		$session->shouldReceive( 'get_id' )->andReturn( 42 );
+		$session->shouldReceive( 'get_created_via' )->andReturn( $created_via );
 		$session->shouldReceive( 'get_status' )->andReturn( $status );
 		$session->shouldReceive( 'get_meta' )->andReturnUsing(
 			static fn( $key ) => '_cartbay_abandoned_at' === $key ? $abandoned_at : ''
@@ -123,7 +139,9 @@ class RecoveryMatcherTest extends TestCase {
 	 */
 	private function matcher_for( $session ): RecoveryMatcher {
 		$sessions = Mockery::mock( SessionRepository::class );
+		$sessions->shouldReceive( 'find_by_recovered_order_id' )->andReturn( null );
 		$sessions->shouldReceive( 'find_by_session_id' )->with( 42 )->andReturn( $session );
+		$sessions->shouldReceive( 'find_captured_by_email' )->andReturn( $this->other_captures );
 		$sessions->shouldReceive( 'add_event' );
 
 		$notifications = Mockery::mock( NotificationService::class );
@@ -183,6 +201,257 @@ class RecoveryMatcherTest extends TestCase {
 		Functions\when( 'WC' )->justReturn( (object) array( 'session' => null ) );
 
 		$this->matcher_for( $session )->handle_status_change( 900, 'pending', 'processing', $this->order( 'processing' ) );
+
+		$this->addToAssertionCount( 1 );
+	}
+
+	/**
+	 * Completing an order that was already paid must not match it again.
+	 *
+	 * @since 1.1.6
+	 *
+	 * @return void
+	 */
+	public function test_processing_to_completed_matches_nothing(): void {
+		$sessions = Mockery::mock( SessionRepository::class );
+		$sessions->shouldNotReceive( 'find_by_recovered_order_id' );
+		$sessions->shouldNotReceive( 'find_by_session_id' );
+		$matcher = new RecoveryMatcher( $sessions, Mockery::mock( NotificationService::class ) );
+
+		$matcher->handle_status_change( 900, 'processing', 'completed', $this->order( 'completed' ) );
+		$matcher->handle_status_change( 900, 'completed', 'processing', $this->order( 'processing' ) );
+
+		$this->addToAssertionCount( 1 );
+	}
+
+	/**
+	 * An on-hold order that is then paid still recovers the session.
+	 *
+	 * @since 1.1.6
+	 *
+	 * @return void
+	 */
+	public function test_on_hold_to_processing_recovers(): void {
+		$session = $this->session( 'cartbay-abandoned', 1700000000 );
+		$session->shouldReceive( 'set_status' )->once()->with( 'wc-cartbay-recovered' );
+		$session->shouldReceive( 'update_meta_data' );
+		$session->shouldReceive( 'save' );
+		Functions\when( 'WC' )->justReturn( (object) array( 'session' => null ) );
+
+		$this->matcher_for( $session )->handle_status_change( 900, 'on-hold', 'processing', $this->order( 'processing' ) );
+
+		$this->addToAssertionCount( 1 );
+	}
+
+	/**
+	 * An order that already recovered a session cannot recover a second one.
+	 *
+	 * @since 1.1.6
+	 *
+	 * @return void
+	 */
+	public function test_one_order_recovers_only_one_session(): void {
+		$recovered = $this->session( 'cartbay-recovered', 1700000000 );
+		$sessions  = Mockery::mock( SessionRepository::class );
+		$sessions->shouldReceive( 'find_by_recovered_order_id' )->once()->with( 900 )->andReturn( $recovered );
+		$sessions->shouldNotReceive( 'find_by_session_id' );
+		$sessions->shouldNotReceive( 'find_latest_recoverable_by_email' );
+
+		Functions\when( 'wc_get_order' )->justReturn( $this->order( 'processing' ) );
+		( new RecoveryMatcher( $sessions, Mockery::mock( NotificationService::class ) ) )->handle_order( 900 );
+
+		$this->addToAssertionCount( 1 );
+	}
+
+	/**
+	 * A session recovered by another order falls through to the email match.
+	 *
+	 * @since 1.1.6
+	 *
+	 * @return void
+	 */
+	public function test_attributed_session_recovered_by_another_order_falls_through_to_email(): void {
+		$taken = $this->session( 'cartbay-recovered', 1700000000 );
+		$taken->shouldNotReceive( 'set_status' );
+		$open = $this->session( 'cartbay-abandoned', 1700000000 );
+		$open->shouldReceive( 'set_status' )->once()->with( 'wc-cartbay-recovered' );
+		$open->shouldReceive( 'update_meta_data' );
+		$open->shouldReceive( 'save' );
+		Functions\when( 'WC' )->justReturn( (object) array( 'session' => null ) );
+
+		$sessions = Mockery::mock( SessionRepository::class );
+		$sessions->shouldReceive( 'find_by_recovered_order_id' )->andReturn( null );
+		$sessions->shouldReceive( 'find_by_session_id' )->once()->andReturn( $taken );
+		$sessions->shouldReceive( 'find_latest_recoverable_by_email' )->once()->andReturn( $open );
+		$sessions->shouldReceive( 'find_captured_by_email' )->andReturn( array() );
+		$sessions->shouldReceive( 'add_event' );
+		$notifications = Mockery::mock( NotificationService::class );
+		$notifications->shouldReceive( 'latest_sent_notification_id' )->andReturn( '' );
+		$notifications->shouldReceive( 'cancel_pending_for_session' );
+
+		Functions\when( 'wc_get_order' )->justReturn( $this->order( 'processing' ) );
+		( new RecoveryMatcher( $sessions, $notifications ) )->handle_order( 900 );
+
+		$this->addToAssertionCount( 1 );
+	}
+
+	/**
+	 * Order storage that ignores the meta arguments returns unrelated sessions.
+	 *
+	 * @since 1.1.6
+	 *
+	 * @return void
+	 */
+	public function test_recovered_order_lookup_checks_the_stored_order_id(): void {
+		$unrelated = Mockery::mock( 'WC_Order' );
+		$unrelated->shouldReceive( 'get_meta' )->with( '_cartbay_recovered_order_id', true )->andReturn( '111' );
+		$match = Mockery::mock( 'WC_Order' );
+		$match->shouldReceive( 'get_meta' )->with( '_cartbay_recovered_order_id', true )->andReturn( '900' );
+
+		Functions\expect( 'wc_get_orders' )->twice()->andReturn( array( $unrelated ), array( $unrelated, $match ) );
+
+		$this->assertNull( ( new SessionRepository() )->find_by_recovered_order_id( 900 ) );
+		$this->assertSame( $match, ( new SessionRepository() )->find_by_recovered_order_id( 900 ) );
+	}
+
+	/**
+	 * Paying for one cart flags the shopper's other captured cart.
+	 *
+	 * @since 1.1.6
+	 *
+	 * @return void
+	 */
+	public function test_other_captured_cart_is_flagged(): void {
+		$capture = Mockery::mock( 'WC_Order' );
+		$capture->shouldReceive( 'get_id' )->andReturn( 43 );
+		$capture->shouldReceive( 'update_meta_data' )->once()->with( OrderGuard::ORDERED_META_KEY, 900 );
+		$capture->shouldReceive( 'save' )->once();
+		$this->other_captures = array( $capture );
+
+		$session = $this->session( 'cartbay-abandoned', 1700000000 );
+		$session->shouldReceive( 'set_status' )->once();
+		$session->shouldReceive( 'update_meta_data' );
+		$session->shouldReceive( 'save' );
+		Functions\when( 'WC' )->justReturn( (object) array( 'session' => null ) );
+
+		$this->matcher_for( $session )->handle_status_change( 900, 'pending', 'processing', $this->order( 'processing' ) );
+
+		$this->addToAssertionCount( 1 );
+	}
+
+	/**
+	 * A cart started after an order was paid is not claimed by that order.
+	 *
+	 * @since 1.1.6
+	 *
+	 * @return void
+	 */
+	public function test_cart_started_after_payment_is_left_alone(): void {
+		$date  = static fn( int $time ) => new class( $time ) {
+			public function __construct( private int $time ) {}
+			public function getTimestamp(): int {
+				return $this->time;
+			}
+		};
+		$newer = Mockery::mock( 'WC_Order' );
+		$newer->shouldReceive( 'get_created_via' )->andReturn( 'cartbay' );
+		$newer->shouldReceive( 'get_date_created' )->andReturn( $date( 2000 ) );
+		$newer->shouldNotReceive( 'set_status' );
+		$newer->shouldNotReceive( 'update_meta_data' );
+
+		$order = Mockery::mock( 'WC_Order' );
+		$order->shouldReceive( 'get_id' )->andReturn( 900 );
+		$order->shouldReceive( 'get_status' )->andReturn( 'completed' );
+		$order->shouldReceive( 'get_billing_email' )->andReturn( 'buyer@example.com' );
+		$order->shouldReceive( 'get_meta' )->andReturn( '' );
+		$order->shouldReceive( 'get_date_paid' )->andReturn( $date( 1000 ) );
+
+		$sessions = Mockery::mock( SessionRepository::class );
+		$sessions->shouldReceive( 'find_by_recovered_order_id' )->andReturn( null );
+		$sessions->shouldReceive( 'find_latest_recoverable_by_email' )->once()->andReturn( $newer );
+
+		( new RecoveryMatcher( $sessions, Mockery::mock( NotificationService::class ) ) )->handle_status_change( 900, 'shipped', 'completed', $order );
+
+		$this->addToAssertionCount( 1 );
+	}
+
+	/**
+	 * A test cart is never credited, however the order points at it.
+	 *
+	 * @since 1.1.6
+	 *
+	 * @return void
+	 */
+	public function test_test_session_is_never_recovered(): void {
+		$test = $this->session( 'cartbay-abandoned', 1700000000, 'cartbay-test' );
+		$test->shouldNotReceive( 'set_status' );
+		$test->shouldNotReceive( 'update_meta_data' );
+
+		$sessions = Mockery::mock( SessionRepository::class );
+		$sessions->shouldReceive( 'find_by_recovered_order_id' )->andReturn( null );
+		$sessions->shouldReceive( 'find_by_session_id' )->once()->andReturn( $test );
+		$sessions->shouldReceive( 'find_by_token_hash' )->once()->andReturn( $test );
+		$sessions->shouldReceive( 'find_latest_recoverable_by_email' )->once()->andReturn( null );
+
+		$order = Mockery::mock( 'WC_Order' );
+		$order->shouldReceive( 'get_id' )->andReturn( 900 );
+		$order->shouldReceive( 'get_status' )->andReturn( 'processing' );
+		$order->shouldReceive( 'get_billing_email' )->andReturn( 'buyer@example.com' );
+		$order->shouldReceive( 'get_meta' )->andReturnUsing(
+			static fn( $key ) => '_cartbay_session_id' === $key ? 42 : ( '_cartbay_restore_token_hash' === $key ? 'abc' : '' )
+		);
+
+		( new RecoveryMatcher( $sessions, Mockery::mock( NotificationService::class ) ) )->handle_status_change( 900, 'pending', 'processing', $order );
+
+		$this->addToAssertionCount( 1 );
+	}
+
+	/**
+	 * A newer test cart does not hide the shopper's real one.
+	 *
+	 * @since 1.1.6
+	 *
+	 * @return void
+	 */
+	public function test_email_lookup_looks_past_a_test_cart(): void {
+		$test = $this->session( 'cartbay-abandoned', 1700000000, 'cartbay-test' );
+		$real = $this->session( 'cartbay-abandoned', 1690000000 );
+
+		// The newer test cart comes first, so a query limited to one row would miss the real cart.
+		Functions\when( 'wc_get_orders' )->alias(
+			static function ( $args ) use ( $test, $real ) {
+				if ( 'wc-cartbay-abandoned' !== $args['status'][0] ) {
+					return array();
+				}
+				$found = array( $test, $real );
+				return $args['limit'] > 0 ? array_slice( $found, 0, $args['limit'] ) : $found;
+			}
+		);
+
+		$this->assertSame( $real, ( new SessionRepository() )->find_latest_recoverable_by_email( 'buyer@example.com', 30 ) );
+	}
+
+	/**
+	 * A cart restored from a test email leaves no CartBay attribution on the order.
+	 *
+	 * @since 1.1.6
+	 *
+	 * @return void
+	 */
+	public function test_test_restore_adds_no_attribution_to_the_order(): void {
+		$wc_session = Mockery::mock();
+		$wc_session->shouldReceive( 'get' )->andReturnUsing(
+			static fn( $key ) => 'cartbay_restored_session_id' === $key ? 42 : 'abc'
+		);
+		Functions\when( 'WC' )->justReturn( (object) array( 'session' => $wc_session ) );
+
+		$sessions = Mockery::mock( SessionRepository::class );
+		$sessions->shouldReceive( 'find_by_session_id' )->with( 42 )->andReturn( $this->session( 'cartbay-abandoned', 1700000000, 'cartbay-test' ) );
+
+		$order = Mockery::mock( 'WC_Order' );
+		$order->shouldNotReceive( 'update_meta_data' );
+
+		( new RecoveryMatcher( $sessions, Mockery::mock( NotificationService::class ) ) )->attach_checkout_attribution( $order );
 
 		$this->addToAssertionCount( 1 );
 	}
