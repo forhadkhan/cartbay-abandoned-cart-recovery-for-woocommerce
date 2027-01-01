@@ -11,6 +11,7 @@ Versioning: [Semantic Versioning](https://semver.org/)
 ### Changed
 - The restored email fills the checkout's billing email only for a guest WooCommerce knows no email for. WooCommerce passes `null` to `woocommerce_checkout_get_value`, so before this the restored email also replaced the email of a logged-in shopper, or of a guest who already had an email saved at checkout, on the classic checkout.
 - With CartBay logging switched off, warnings are written to the WooCommerce log again, next to errors. Information messages are not.
+- The notices for an unsubscribe and for an expired, invalid or empty restore link are printed on the page the visitor lands on. They were only queued for WooCommerce before, and the home page of most themes never prints them.
 - On screens below 782px, log rows on the Logs screen can be expanded, and the first column of the Logs and Overview tables no longer prints its label over its value.
 - The Overview screen's "Cancel restore link" becomes visible when it receives keyboard focus.
 

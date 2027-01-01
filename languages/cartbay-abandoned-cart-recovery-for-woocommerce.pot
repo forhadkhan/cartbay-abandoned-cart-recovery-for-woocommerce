@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2027-01-01T23:04:05+00:00\n"
+"POT-Creation-Date: 2027-01-01T23:46:50+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: cartbay-abandoned-cart-recovery-for-woocommerce\n"
@@ -906,7 +906,7 @@ msgid "CartBay does not send email itself — this depends on your site's mail s
 msgstr ""
 
 #: app/Admin/Settings/SettingsSection.php:37
-#: app/Core/Plugin.php:440
+#: app/Core/Plugin.php:442
 msgid "Settings"
 msgstr ""
 
@@ -1143,7 +1143,7 @@ msgid "You do not have permission to access CartBay."
 msgstr ""
 
 #: app/Admin/Wizard/WizardController.php:106
-#: app/Core/Plugin.php:414
+#: app/Core/Plugin.php:416
 msgid "CartBay Setup Wizard"
 msgstr ""
 
@@ -1486,53 +1486,53 @@ msgstr ""
 msgid "Claim My Cart"
 msgstr ""
 
-#: app/Core/Plugin.php:367
+#: app/Core/Plugin.php:369
 msgid "CartBay Templates"
 msgstr ""
 
-#: app/Core/Plugin.php:380
+#: app/Core/Plugin.php:382
 msgid "CartBay Suppressions"
 msgstr ""
 
-#: app/Core/Plugin.php:404
-#: app/Core/Plugin.php:405
+#: app/Core/Plugin.php:406
+#: app/Core/Plugin.php:407
 msgid "CartBay"
 msgstr ""
 
-#: app/Core/Plugin.php:415
+#: app/Core/Plugin.php:417
 msgid "Setup Wizard"
 msgstr ""
 
-#: app/Core/Plugin.php:435
+#: app/Core/Plugin.php:437
 msgid "Manage"
 msgstr ""
 
-#: app/Core/Plugin.php:445
+#: app/Core/Plugin.php:447
 msgid "Docs"
 msgstr ""
 
-#: app/Core/Plugin.php:542
+#: app/Core/Plugin.php:544
 msgid "CartBay: Captured"
 msgstr ""
 
-#: app/Core/Plugin.php:543
+#: app/Core/Plugin.php:545
 msgid "CartBay: Abandoned"
 msgstr ""
 
-#: app/Core/Plugin.php:544
+#: app/Core/Plugin.php:546
 msgid "CartBay: Recovered"
 msgstr ""
 
-#: app/Core/Plugin.php:545
+#: app/Core/Plugin.php:547
 msgid "CartBay: Expired"
 msgstr ""
 
-#: app/Core/Plugin.php:546
+#: app/Core/Plugin.php:548
 msgid "CartBay: Suppressed"
 msgstr ""
 
 #. translators: %s: number of orders currently in the captured CartBay status.
-#: app/Core/Plugin.php:560
+#: app/Core/Plugin.php:562
 #, php-format
 msgid "CartBay: Captured <span class=\"count\">(%s)</span>"
 msgid_plural "CartBay: Captured <span class=\"count\">(%s)</span>"
@@ -1540,7 +1540,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of orders currently in the abandoned CartBay status.
-#: app/Core/Plugin.php:562
+#: app/Core/Plugin.php:564
 #, php-format
 msgid "CartBay: Abandoned <span class=\"count\">(%s)</span>"
 msgid_plural "CartBay: Abandoned <span class=\"count\">(%s)</span>"
@@ -1548,7 +1548,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of orders currently in the recovered CartBay status.
-#: app/Core/Plugin.php:564
+#: app/Core/Plugin.php:566
 #, php-format
 msgid "CartBay: Recovered <span class=\"count\">(%s)</span>"
 msgid_plural "CartBay: Recovered <span class=\"count\">(%s)</span>"
@@ -1556,7 +1556,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of orders currently in the expired CartBay status.
-#: app/Core/Plugin.php:566
+#: app/Core/Plugin.php:568
 #, php-format
 msgid "CartBay: Expired <span class=\"count\">(%s)</span>"
 msgid_plural "CartBay: Expired <span class=\"count\">(%s)</span>"
@@ -1564,44 +1564,44 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of orders currently in the suppressed CartBay status.
-#: app/Core/Plugin.php:568
+#: app/Core/Plugin.php:570
 #, php-format
 msgid "CartBay: Suppressed <span class=\"count\">(%s)</span>"
 msgid_plural "CartBay: Suppressed <span class=\"count\">(%s)</span>"
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/Core/Plugin.php:935
+#: app/Core/Plugin.php:937
 #: app/Email/AbstractCartBayRecoveryEmail.php:494
 #: app/Email/AbstractCartBayRecoveryEmail.php:566
 msgid "SAVE10"
 msgstr ""
 
-#: app/Core/Plugin.php:1136
+#: app/Core/Plugin.php:1138
 msgid "You have been unsubscribed from cart recovery emails."
 msgstr ""
 
-#: app/Core/Plugin.php:1140
+#: app/Core/Plugin.php:1142
 msgid "Invalid unsubscribe link."
 msgstr ""
 
-#: app/Core/Plugin.php:1144
+#: app/Core/Plugin.php:1146
 msgid "Too many unsubscribe attempts. Please wait a moment and try again."
 msgstr ""
 
-#: app/Core/Plugin.php:1151
+#: app/Core/Plugin.php:1153
 msgid "This cart recovery link has expired. Please add items to your cart again."
 msgstr ""
 
-#: app/Core/Plugin.php:1155
+#: app/Core/Plugin.php:1157
 msgid "Invalid cart recovery link."
 msgstr ""
 
-#: app/Core/Plugin.php:1159
+#: app/Core/Plugin.php:1161
 msgid "Too many cart recovery attempts. Please wait a moment and try again."
 msgstr ""
 
-#: app/Core/Plugin.php:1163
+#: app/Core/Plugin.php:1165
 #: app/Recovery/RestoreService.php:583
 msgid "We could not restore the items from this recovery link. Please add them to your cart again."
 msgstr ""

@@ -190,6 +190,7 @@ To regenerate the compiled assets from source, run these commands in the plugin 
 = 1.2.1 =
 * Improved: opening a recovery link no longer changes the email at checkout for a shopper who is logged in or already has an email saved at checkout.
 * Improved: with CartBay logging switched off, warnings such as a blocked flood of link requests are written to the WooCommerce log again.
+* Improved: shoppers now see the confirmation after they unsubscribe, and the reason when a recovery link has expired or is broken. Most themes did not show it before.
 * Improved: the Logs and Overview tables are readable on phones, and "Cancel restore link" is visible when you reach it with the keyboard.
 
 = 1.2.0 =
