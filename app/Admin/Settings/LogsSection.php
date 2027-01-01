@@ -77,7 +77,7 @@ class LogsSection extends AbstractSettingsSection {
 			array(
 				'title'    => __( 'CartBay Logging', 'cartbay-abandoned-cart-recovery-for-woocommerce' ),
 				'desc'     => __( 'Enable CartBay-owned troubleshooting log', 'cartbay-abandoned-cart-recovery-for-woocommerce' ),
-				'desc_tip' => __( 'Keeps a bounded CartBay log in the database (in addition to WooCommerce native logs). Sensitive values such as emails, license keys, and tokens are redacted.', 'cartbay-abandoned-cart-recovery-for-woocommerce' ),
+				'desc_tip' => __( 'Keeps a bounded CartBay log in the database (in addition to WooCommerce native logs). Sensitive values such as emails, license keys, and tokens are redacted. When off, only errors are written, to the WooCommerce log.', 'cartbay-abandoned-cart-recovery-for-woocommerce' ),
 				'id'       => 'cartbay_settings[log_enabled]',
 				'default'  => 'yes',
 				'type'     => 'checkbox',
