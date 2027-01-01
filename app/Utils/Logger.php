@@ -18,8 +18,8 @@ defined( 'ABSPATH' ) || exit;
  * the filesystem — plugin data lives in the database, per WordPress.org
  * guidelines.
  *
- * With CartBay logging switched off, only errors are written, and only to the
- * WooCommerce logger.
+ * With CartBay logging switched off, only warnings and errors are written, and
+ * only to the WooCommerce logger.
  *
  * @since 1.0.0
  */
@@ -216,7 +216,7 @@ class Logger {
 	 * @return void
 	 */
 	private static function log( string $level, string $message, array $context = array(), ?string $subsystem = null ): void {
-		if ( 'error' !== $level && ! self::is_logging_enabled() ) {
+		if ( ! in_array( $level, array( 'error', 'warning' ), true ) && ! self::is_logging_enabled() ) {
 			return;
 		}
 
