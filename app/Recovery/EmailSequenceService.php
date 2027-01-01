@@ -119,6 +119,13 @@ class EmailSequenceService {
 			return;
 		}
 
+		// Guard: a store manager cancelled this cart's restore link. Sending would
+		// issue a new one.
+		if ( $session->get_meta( RestoreService::CANCELLED_META_KEY, true ) ) {
+			$this->skip_step( $session_id, $step_index, 'link_cancelled' );
+			return;
+		}
+
 		// Test flow sessions only email the signed-in admin.
 		$is_test = 'test' === $session->get_meta( '_cartbay_source', true );
 
@@ -164,7 +171,7 @@ class EmailSequenceService {
 		// Guard: sending switched off after this email was scheduled. Test flow
 		// sessions are exempt, so it can be tried while sending is off.
 		if ( empty( $campaign['enabled'] ) && ! $is_test ) {
-			$this->skip_disabled_step( $session_id, $step_index, 'sequence_disabled' );
+			$this->skip_step( $session_id, $step_index, 'sequence_disabled' );
 			return;
 		}
 
@@ -190,7 +197,7 @@ class EmailSequenceService {
 				: $recovery_email->is_enabled();
 
 			if ( ! $is_enabled ) {
-				$this->skip_disabled_step( $session_id, $step_index, 'email_disabled' );
+				$this->skip_step( $session_id, $step_index, 'email_disabled' );
 				return;
 			}
 		}
@@ -349,17 +356,17 @@ class EmailSequenceService {
 	}
 
 	/**
-	 * Cancel one step because it is switched off, and record why.
+	 * Cancel one step that must not be sent, and record why.
 	 *
 	 * @since 1.1.6
 	 *
 	 * @param int    $session_id Session order ID.
 	 * @param int    $step_index Recovery step index.
-	 * @param string $reason     'sequence_disabled' or 'email_disabled'.
+	 * @param string $reason     'sequence_disabled', 'email_disabled' or 'link_cancelled'.
 	 *
 	 * @return void
 	 */
-	private function skip_disabled_step( int $session_id, int $step_index, string $reason ): void {
+	private function skip_step( int $session_id, int $step_index, string $reason ): void {
 		$this->notifications->cancel_for_step( $session_id, $step_index, $reason );
 		$this->sessions->add_event(
 			$session_id,

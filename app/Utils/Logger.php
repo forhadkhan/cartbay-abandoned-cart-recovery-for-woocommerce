@@ -12,12 +12,14 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Write CartBay messages to the WooCommerce logger and a bounded database log.
  *
- * Messages are always sent to the WooCommerce logger (wc_get_logger), which is
- * the WordPress.org-sanctioned logging surface. In addition, a bounded,
- * non-autoloaded option keeps the most recent sanitized entries so the admin
+ * Messages are sent to the WooCommerce logger (wc_get_logger), which is the
+ * WordPress.org-sanctioned logging surface. A bounded, non-autoloaded option keeps the most recent sanitized entries so the admin
  * Logs screen can display them without reading any files. No data is written to
  * the filesystem — plugin data lives in the database, per WordPress.org
  * guidelines.
+ *
+ * With CartBay logging switched off, only errors are written, and only to the
+ * WooCommerce logger.
  *
  * @since 1.0.0
  */
@@ -214,6 +216,10 @@ class Logger {
 	 * @return void
 	 */
 	private static function log( string $level, string $message, array $context = array(), ?string $subsystem = null ): void {
+		if ( 'error' !== $level && ! self::is_logging_enabled() ) {
+			return;
+		}
+
 		$safe_context = self::sanitize_context( $context );
 
 		if ( function_exists( 'wc_get_logger' ) ) {

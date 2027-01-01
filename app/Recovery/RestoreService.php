@@ -22,6 +22,13 @@ defined( 'ABSPATH' ) || exit;
  */
 class RestoreService {
 	/**
+	 * Session meta set when a store manager cancels the restore link.
+	 *
+	 * @since 1.2.0
+	 */
+	public const CANCELLED_META_KEY = '_cartbay_restore_cancelled_at';
+
+	/**
 	 * Units already counted per cart line during the current restore.
 	 *
 	 * @since 1.1.6
@@ -99,7 +106,8 @@ class RestoreService {
 			return;
 		}
 
-		if ( ! TokenHelper::validate_restore_token( $session, $token ) ) {
+		// A reminder that was already being sent when the link was cancelled can still carry a live token.
+		if ( $session->get_meta( self::CANCELLED_META_KEY, true ) || ! TokenHelper::validate_restore_token( $session, $token ) ) {
 			$this->redirect_with_error( 'expired' );
 			return;
 		}
@@ -183,6 +191,48 @@ class RestoreService {
 	}
 
 	/**
+	 * Cancel a session's restore links and its remaining reminders.
+	 *
+	 * Every reminder carries a new restore link, so ending the sent links alone
+	 * would not last: the flag stops later sends as well.
+	 *
+	 * @since 1.2.0
+	 *
+	 * @param \WC_Order $session CartBay session order.
+	 *
+	 * @return bool False when the session was already cancelled.
+	 */
+	public function cancel_link( \WC_Order $session ): bool {
+		if ( $session->get_meta( self::CANCELLED_META_KEY, true ) ) {
+			return false;
+		}
+
+		TokenHelper::expire_restore_tokens( $session );
+		$session->update_meta_data( self::CANCELLED_META_KEY, time() );
+		$session->save();
+
+		$session_id = $session->get_id();
+		if ( function_exists( 'as_unschedule_all_actions' ) ) {
+			for ( $step = 0; $step < 3; $step++ ) {
+				as_unschedule_all_actions( 'cartbay_send_recovery_email', array( $session_id, $step ), 'cartbay' );
+			}
+		}
+		$this->notifications->cancel_pending_for_session( $session_id, 'link_cancelled' );
+		$this->sessions->add_event( $session_id, 'restore_link_cancelled', array( 'user_id' => get_current_user_id() ) );
+
+		Logger::info(
+			'Restore link cancelled by a store manager.',
+			array(
+				'session_id' => $session_id,
+				'user_id'    => get_current_user_id(),
+			),
+			'restore'
+		);
+
+		return true;
+	}
+
+	/**
 	 * Ensure WooCommerce cart and session are available before restore.
 	 *
 	 * @since 1.0.0
@@ -220,13 +270,20 @@ class RestoreService {
 			return $session;
 		}
 
+		// An earlier email's token is only in the history meta. Without the meta
+		// match, only the 100 newest sessions would be searched.
+		// phpcs:disable WordPress.DB.SlowDBQuery.slow_db_query_meta_key, WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- WC CRUD lookup by CartBay-owned token hash history.
 		$candidates = wc_get_orders(
 			array(
-				'status' => array( 'wc-cartbay-captured', 'wc-cartbay-abandoned', 'wc-cartbay-recovered', 'wc-cartbay-suppress' ),
-				'limit'  => 100,
-				'return' => 'objects',
+				'status'       => array( 'wc-cartbay-captured', 'wc-cartbay-abandoned', 'wc-cartbay-recovered', 'wc-cartbay-suppress' ),
+				'meta_key'     => '_cartbay_token_hashes',
+				'meta_value'   => $token_hash,
+				'meta_compare' => 'LIKE',
+				'limit'        => 100,
+				'return'       => 'objects',
 			)
 		);
+		// phpcs:enable WordPress.DB.SlowDBQuery.slow_db_query_meta_key, WordPress.DB.SlowDBQuery.slow_db_query_meta_value
 
 		foreach ( $candidates as $candidate ) {
 			if ( ! $candidate instanceof \WC_Order ) {

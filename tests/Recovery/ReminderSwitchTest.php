@@ -34,6 +34,11 @@ if ( ! defined( 'OBJECT' ) ) {
 }
 
 require_once __DIR__ . '/ReminderSwitchEmailStub.php';
+require_once __DIR__ . '/AdminSettingsStub.php';
+
+if ( ! class_exists( 'WC_Admin_Settings' ) ) {
+	class_alias( AdminSettingsStub::class, 'WC_Admin_Settings' );
+}
 
 if ( ! class_exists( 'WC_Email' ) ) {
 	class_alias( ReminderSwitchEmailStub::class, 'WC_Email' );
@@ -80,6 +85,8 @@ class ReminderSwitchTest extends TestCase {
 		Functions\when( 'get_option' )->alias( fn ( $name, $fallback = false ) => $this->options[ $name ] ?? $fallback );
 		Functions\when( 'absint' )->alias( static fn ( $v ) => abs( (int) $v ) );
 		Functions\when( '__' )->returnArg();
+		Functions\when( '_n' )->returnArg();
+		AdminSettingsStub::$messages = array();
 		Functions\when( 'sanitize_email' )->returnArg();
 		Functions\when( 'sanitize_key' )->returnArg();
 		Functions\when( 'sanitize_text_field' )->returnArg();
@@ -556,6 +563,8 @@ class ReminderSwitchTest extends TestCase {
 		( new \ReflectionClass( RecoverySequenceSection::class ) )->newInstanceWithoutConstructor()->save();
 
 		$this->assertSame( array( 11, 12, 0 ), array_column( $saved['cartbay_campaign_settings']['steps'], 'template_id' ) );
+		// The 1 minute posted for email 2 was raised, and the screen says so.
+		$this->assertCount( 1, AdminSettingsStub::$messages );
 	}
 
 	/**

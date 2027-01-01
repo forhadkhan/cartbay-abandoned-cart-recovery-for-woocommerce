@@ -279,6 +279,41 @@ class WizardControllerTest extends TestCase {
 	}
 
 	/**
+	 * A gap under 15 minutes is saved longer and the next screen says so.
+	 *
+	 * @since 1.2.0
+	 *
+	 * @return void
+	 */
+	public function test_consent_step_reports_raised_delays(): void {
+		Functions\when( '_n' )->returnArg();
+		$_POST      = array(
+			'cartbay_campaign_settings' => array(
+				'steps' => array(
+					array(
+						'delay_value' => '15',
+						'delay_unit'  => 'minutes',
+					),
+					array(
+						'delay_value' => '16',
+						'delay_unit'  => 'minutes',
+					),
+					array(
+						'delay_value' => '2',
+						'delay_unit'  => 'days',
+					),
+				),
+			),
+		);
+		$controller = $this->controller();
+
+		$this->invoke_process_step( $controller, 2 );
+
+		self::assertSame( 30, $this->updates['cartbay_campaign_settings']['steps'][1]['delay_minutes'] );
+		self::assertStringContainsString( 'wc_message', urldecode( $this->invoke_wizard_step_url( $controller, 3 ) ) );
+	}
+
+	/**
 	 * Consent and timing setup should explain each control through tooltips.
 	 *
 	 * @since 1.0.0
