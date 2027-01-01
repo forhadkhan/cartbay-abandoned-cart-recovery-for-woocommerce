@@ -1165,7 +1165,7 @@ class Plugin {
 	}
 
 	/**
-	 * Pre-fill the billing email on checkout when the customer arrives via a restore link.
+	 * Pre-fill the billing email on checkout when a guest without one arrives via a restore link.
 	 *
 	 * @since 1.0.0
 	 *
@@ -1180,6 +1180,13 @@ class Plugin {
 		}
 
 		if ( ! function_exists( 'WC' ) || ! WC()->session ) {
+			return $value;
+		}
+
+		// WooCommerce passes null here even when it knows the shopper's email, and
+		// anything returned wins over it. So look first, or a shared link would put
+		// its owner's email on another person's order.
+		if ( is_user_logged_in() || ( WC()->customer && '' !== (string) WC()->customer->get_billing_email() ) ) {
 			return $value;
 		}
 
