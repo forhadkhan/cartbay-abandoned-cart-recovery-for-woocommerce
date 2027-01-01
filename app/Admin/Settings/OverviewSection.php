@@ -475,7 +475,7 @@ class OverviewSection extends AbstractSettingsSection {
 				$last_activity_at = absint( $session->get_meta( '_cartbay_last_activity_at', true ) );
 
 				echo '<tr>';
-				echo '<td class="column-primary column-session-id" data-colname="' . esc_attr__( 'Session', 'cartbay-abandoned-cart-recovery-for-woocommerce' ) . '"><strong><a class="row-title" href="' . esc_url( $detail_url ) . '">' . esc_html( '#' . (string) $session->get_id() ) . '</a></strong><button type="button" class="toggle-row"><span class="screen-reader-text">' . esc_html__( 'Show more details', 'cartbay-abandoned-cart-recovery-for-woocommerce' ) . '</span></button>';
+				echo '<td class="column-primary has-row-actions column-session-id"><strong><a class="row-title" href="' . esc_url( $detail_url ) . '">' . esc_html( '#' . (string) $session->get_id() ) . '</a></strong><button type="button" class="toggle-row"><span class="screen-reader-text">' . esc_html__( 'Show more details', 'cartbay-abandoned-cart-recovery-for-woocommerce' ) . '</span></button>';
 				$this->render_restore_link_action( $session );
 				echo '</td>';
 				echo '<td class="column-email" data-colname="' . esc_attr__( 'Email', 'cartbay-abandoned-cart-recovery-for-woocommerce' ) . '">' . esc_html( $session->get_billing_email() ) . '</td>';

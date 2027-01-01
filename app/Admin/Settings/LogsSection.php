@@ -77,7 +77,7 @@ class LogsSection extends AbstractSettingsSection {
 			array(
 				'title'    => __( 'CartBay Logging', 'cartbay-abandoned-cart-recovery-for-woocommerce' ),
 				'desc'     => __( 'Enable CartBay-owned troubleshooting log', 'cartbay-abandoned-cart-recovery-for-woocommerce' ),
-				'desc_tip' => __( 'Keeps a bounded CartBay log in the database (in addition to WooCommerce native logs). Sensitive values such as emails, license keys, and tokens are redacted. When off, only errors are written, to the WooCommerce log.', 'cartbay-abandoned-cart-recovery-for-woocommerce' ),
+				'desc_tip' => __( 'Keeps a bounded CartBay log in the database (in addition to WooCommerce native logs). Sensitive values such as emails, license keys, and tokens are redacted. When off, only warnings and errors are written, to the WooCommerce log.', 'cartbay-abandoned-cart-recovery-for-woocommerce' ),
 				'id'       => 'cartbay_settings[log_enabled]',
 				'default'  => 'yes',
 				'type'     => 'checkbox',
@@ -246,7 +246,7 @@ class LogsSection extends AbstractSettingsSection {
 		$encoded       = is_string( $encoded ) ? $encoded : '';
 
 		echo '<tr class="cartbay-log-entry">';
-		echo '<td class="column-primary column-timestamp" data-colname="' . esc_attr__( 'Time', 'cartbay-abandoned-cart-recovery-for-woocommerce' ) . '"><code>' . esc_html( $timestamp ) . '</code></td>';
+		echo '<td class="column-primary column-timestamp"><code>' . esc_html( $timestamp ) . '</code><button type="button" class="toggle-row"><span class="screen-reader-text">' . esc_html__( 'Show more details', 'cartbay-abandoned-cart-recovery-for-woocommerce' ) . '</span></button></td>';
 		echo '<td class="column-level" data-colname="' . esc_attr__( 'Level', 'cartbay-abandoned-cart-recovery-for-woocommerce' ) . '"><span class="cartbay-badge cartbay-badge--' . esc_attr( $level ) . '">' . esc_html( $this->level_label( $level ) ) . '</span></td>';
 		echo '<td class="column-system" data-colname="' . esc_attr__( 'System', 'cartbay-abandoned-cart-recovery-for-woocommerce' ) . '">' . esc_html( $system ) . '</td>';
 		echo '<td class="column-message" data-colname="' . esc_attr__( 'Message', 'cartbay-abandoned-cart-recovery-for-woocommerce' ) . '">' . esc_html( $message ) . '</td>';

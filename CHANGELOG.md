@@ -6,6 +6,15 @@ Versioning: [Semantic Versioning](https://semver.org/)
 
 ## [Unreleased]
 
+## [1.2.1] - 2027-01-02
+
+### Changed
+- The restored email fills the checkout's billing email only for a guest WooCommerce knows no email for. WooCommerce passes `null` to `woocommerce_checkout_get_value`, so before this the restored email also replaced the email of a logged-in shopper, or of a guest who already had an email saved at checkout, on the classic checkout.
+- With CartBay logging switched off, warnings are written to the WooCommerce log again, next to errors. Information messages are not.
+- The notices for an unsubscribe and for an expired, invalid or empty restore link are printed on the page the visitor lands on. They were only queued for WooCommerce before, and the home page of most themes never prints them.
+- On screens below 782px, log rows on the Logs screen can be expanded, and the first column of the Logs and Overview tables no longer prints its label over its value.
+- The Overview screen's "Cancel restore link" becomes visible when it receives keyboard focus.
+
 ## [1.2.0] - 2027-01-02
 
 Tested with WordPress 7.2 and WooCommerce 11.4.
@@ -203,7 +212,8 @@ Initial public release on WordPress.org.
 - PSR-4 autoloading with no custom database tables (WooCommerce-native order storage)
 - Translation-ready (`cartbay-abandoned-cart-recovery-for-woocommerce` text domain)
 
-[Unreleased]: https://github.com/wpanchorbay/cartbay-abandoned-cart-recovery-for-woocommerce/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/wpanchorbay/cartbay-abandoned-cart-recovery-for-woocommerce/compare/v1.2.1...HEAD
+[1.2.1]: https://github.com/wpanchorbay/cartbay-abandoned-cart-recovery-for-woocommerce/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/wpanchorbay/cartbay-abandoned-cart-recovery-for-woocommerce/compare/v1.1.7...v1.2.0
 [1.1.7]: https://github.com/wpanchorbay/cartbay-abandoned-cart-recovery-for-woocommerce/compare/v1.1.6...v1.1.7
 [1.1.6]: https://github.com/wpanchorbay/cartbay-abandoned-cart-recovery-for-woocommerce/compare/v1.1.5...v1.1.6

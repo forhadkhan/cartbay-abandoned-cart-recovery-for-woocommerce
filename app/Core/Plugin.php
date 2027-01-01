@@ -295,6 +295,8 @@ class Plugin {
 
 		// Frontend notices.
 		add_action( 'wp', array( $this, 'display_frontend_notices' ) );
+		add_action( 'wp_body_open', array( $this, 'print_frontend_notices' ) );
+		add_action( 'wp_footer', array( $this, 'print_frontend_notices' ) );
 
 		// Pre-fill billing email on checkout for restored sessions.
 		add_filter( 'woocommerce_checkout_get_value', array( $this, 'prefill_restored_email' ), 10, 2 );
@@ -1165,7 +1167,35 @@ class Plugin {
 	}
 
 	/**
-	 * Pre-fill the billing email on checkout when the customer arrives via a restore link.
+	 * Print the notices of an unsubscribe or restore redirect on the page it lands on.
+	 *
+	 * These redirects go to the home page, where most themes never print
+	 * WooCommerce notices, and a visitor without a cart has no WooCommerce session
+	 * to carry a notice to the next page. Runs after the body opens, and again in
+	 * the footer for themes that do not call wp_body_open(). Printing clears the
+	 * notices, so they show once.
+	 *
+	 * @since 1.2.1
+	 *
+	 * @return void
+	 */
+	public function print_frontend_notices(): void {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only check of a redirect flag.
+		if ( ! isset( $_GET['cartbay_unsub'] ) && ! isset( $_GET['cartbay_restore_error'] ) ) {
+			return;
+		}
+
+		if ( ! function_exists( 'wc_notice_count' ) || ! WC()->session || 0 === wc_notice_count() ) {
+			return;
+		}
+
+		echo '<div class="woocommerce cartbay-frontend-notices" style="box-sizing:border-box;margin:0 auto;max-width:1200px;padding:16px;">';
+		wc_print_notices();
+		echo '</div>';
+	}
+
+	/**
+	 * Pre-fill the billing email on checkout when a guest without one arrives via a restore link.
 	 *
 	 * @since 1.0.0
 	 *
@@ -1180,6 +1210,13 @@ class Plugin {
 		}
 
 		if ( ! function_exists( 'WC' ) || ! WC()->session ) {
+			return $value;
+		}
+
+		// WooCommerce passes null here even when it knows the shopper's email, and
+		// anything returned wins over it. So look first, or a shared link would put
+		// its owner's email on another person's order.
+		if ( is_user_logged_in() || ( WC()->customer && '' !== (string) WC()->customer->get_billing_email() ) ) {
 			return $value;
 		}
 

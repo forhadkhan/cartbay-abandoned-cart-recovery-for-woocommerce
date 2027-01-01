@@ -81,14 +81,14 @@ class LoggerTest extends TestCase {
 	}
 
 	/**
-	 * With the switch off only errors are written.
+	 * With the switch off only warnings and errors are written.
 	 *
 	 * @return void
 	 */
-	public function test_switched_off_writes_errors_only(): void {
+	public function test_switched_off_writes_warnings_and_errors_only(): void {
 		$this->log_all( false );
 
-		$this->assertSame( array( 'error' ), $this->written );
+		$this->assertSame( array( 'warning', 'error' ), $this->written );
 	}
 
 	/**
