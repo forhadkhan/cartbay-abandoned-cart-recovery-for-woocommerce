@@ -6,9 +6,18 @@ Versioning: [Semantic Versioning](https://semver.org/)
 
 ## [Unreleased]
 
-Version 1.1.8, not yet released.
+## [1.2.0] - 2027-01-02
+
+Tested with WordPress 7.2 and WooCommerce 11.4.
+
+### Added
+- Cancel restore link, on the Overview screen's session list. It expires every link already emailed for that cart, cancels its remaining reminders, and is written to the log when logging is on. An old link then shows the expired-link page.
 
 ### Changed
+- The delay input's minimum follows the chosen unit, so minutes start at 15. When a saved delay is raised, the setup wizard and Recovery Sequence screen now say so.
+- Saving the delays now keeps at least 15 minutes between one recovery email and the next. Before, a gap of 1 to 14 minutes was accepted.
+- With CartBay logging switched off, information and warning messages are no longer written to the WooCommerce log. Errors still are.
+- A link from an earlier recovery email is now found by its own hash, so it no longer stops working when a store has more than 100 saved carts.
 - The `readme.txt` contributor list is now `wpanchorbay` and `forhadkhan`.
 
 ## [1.1.7] - 2026-12-29
@@ -194,7 +203,8 @@ Initial public release on WordPress.org.
 - PSR-4 autoloading with no custom database tables (WooCommerce-native order storage)
 - Translation-ready (`cartbay-abandoned-cart-recovery-for-woocommerce` text domain)
 
-[Unreleased]: https://github.com/wpanchorbay/cartbay-abandoned-cart-recovery-for-woocommerce/compare/v1.1.7...HEAD
+[Unreleased]: https://github.com/wpanchorbay/cartbay-abandoned-cart-recovery-for-woocommerce/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/wpanchorbay/cartbay-abandoned-cart-recovery-for-woocommerce/compare/v1.1.7...v1.2.0
 [1.1.7]: https://github.com/wpanchorbay/cartbay-abandoned-cart-recovery-for-woocommerce/compare/v1.1.6...v1.1.7
 [1.1.6]: https://github.com/wpanchorbay/cartbay-abandoned-cart-recovery-for-woocommerce/compare/v1.1.5...v1.1.6
 [1.1.5]: https://github.com/wpanchorbay/cartbay-abandoned-cart-recovery-for-woocommerce/compare/v1.1.4...v1.1.5
