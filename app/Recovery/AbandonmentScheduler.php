@@ -138,7 +138,7 @@ class AbandonmentScheduler {
 		$this->sessions->add_event( $session->get_id(), 'abandoned' );
 		AnalyticsService::invalidate_cache();
 
-		if ( ! empty( $campaign['enabled'] ) ) {
+		if ( ! empty( $campaign['enabled'] ) && ! $session->get_meta( RestoreService::CANCELLED_META_KEY, true ) ) {
 			$this->schedule_sequence( $session->get_id(), $campaign['steps'] ?? array() );
 		}
 	}

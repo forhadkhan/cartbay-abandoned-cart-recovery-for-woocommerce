@@ -13,6 +13,8 @@ use WPAnchorBay\CartBay\Core\Container;
 use WPAnchorBay\CartBay\Core\Settings;
 use WPAnchorBay\CartBay\Recovery\CouponHealth;
 use WPAnchorBay\CartBay\Recovery\NotificationService;
+use WPAnchorBay\CartBay\Recovery\RestoreService;
+use WPAnchorBay\CartBay\Recovery\SequenceSettings;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -22,6 +24,15 @@ defined( 'ABSPATH' ) || exit;
  * @since 1.0.0
  */
 class SettingsPage {
+	/**
+	 * Service container.
+	 *
+	 * @since 1.2.0
+	 *
+	 * @var Container
+	 */
+	private Container $container;
+
 	/**
 	 * Field renderer.
 	 *
@@ -69,6 +80,7 @@ class SettingsPage {
 	 * @param AdminEnvironment $environment    Admin environment helper.
 	 */
 	public function __construct( Container $container, FieldRenderer $field_renderer, SettingsUrl $url, AdminEnvironment $environment ) {
+		$this->container      = $container;
 		$this->field_renderer = $field_renderer;
 		$this->url            = $url;
 		$this->environment    = $environment;
@@ -94,6 +106,7 @@ class SettingsPage {
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_wc_settings_admin_assets' ) );
 		add_action( 'admin_post_cartbay_disable_test_mode', array( $this, 'handle_disable_test_mode' ) );
 		add_action( 'admin_post_cartbay_enable_test_mode', array( $this, 'handle_enable_test_mode' ) );
+		add_action( 'admin_post_cartbay_cancel_restore_link', array( $this, 'handle_cancel_restore_link' ) );
 		add_filter( 'admin_body_class', array( $this, 'add_wc_settings_body_class' ) );
 		add_action( 'admin_footer', array( $this, 'render_wc_settings_modal_templates' ) );
 		add_action( 'admin_notices', array( $this, 'show_test_mode_banner' ) );
@@ -253,6 +266,14 @@ jQuery( function( $ ) {
 		} );
 	} );
 
+	// Delay inputs are on the wizard and the Recovery Sequence screen. Only
+	// minutes have a minimum above 1.
+	$( document.body ).on( 'change', '.cartbay-delay-unit', function() {
+		var $input = $( this ).siblings( '.cartbay-delay-value' );
+
+		$input.attr( 'min', $( this ).val() === 'minutes' ? MIN_DELAY_MINUTES : 1 );
+	} );
+
 	if ( ! $( 'body' ).hasClass( 'woocommerce_page_wc-settings' ) ) {
 		window.setTimeout( function() {
 			$( '.cartbay-notice-auto-dismiss.is-dismissible:visible' ).each( function() {
@@ -266,6 +287,12 @@ jQuery( function( $ ) {
 
 		return;
 	}
+
+	$( document.body ).on( 'click', '.cartbay-cancel-restore-link', function( event ) {
+		if ( ! window.confirm( 'CANCEL_LINK_CONFIRM_TEXT' ) ) {
+			event.preventDefault();
+		}
+	} );
 
 	function handleSessionQuery( event ) {
 		event.preventDefault();
@@ -458,6 +485,8 @@ JS;
 				'UNIT_HOURS_TEXT',
 				'UNIT_MINUTE_TEXT',
 				'UNIT_MINUTES_TEXT',
+				'MIN_DELAY_MINUTES',
+				'CANCEL_LINK_CONFIRM_TEXT',
 			),
 			array(
 				esc_js( __( 'Triggering...', 'cartbay-abandoned-cart-recovery-for-woocommerce' ) ),
@@ -479,6 +508,8 @@ JS;
 				esc_js( __( 'hours', 'cartbay-abandoned-cart-recovery-for-woocommerce' ) ),
 				esc_js( __( 'minute', 'cartbay-abandoned-cart-recovery-for-woocommerce' ) ),
 				esc_js( __( 'minutes', 'cartbay-abandoned-cart-recovery-for-woocommerce' ) ),
+				(string) SequenceSettings::MIN_DELAY_MINUTES,
+				esc_js( __( 'Cancel this restore link? The shopper can no longer use it, and no more reminders are sent for this cart. This cannot be undone.', 'cartbay-abandoned-cart-recovery-for-woocommerce' ) ),
 			),
 			$script
 		);
@@ -585,6 +616,35 @@ JS;
 			admin_url( 'admin.php' )
 		);
 		wp_safe_redirect( $redirect_url );
+		exit;
+	}
+
+	/**
+	 * Cancel one session's restore link from the Overview table.
+	 *
+	 * @since 1.2.0
+	 *
+	 * @return void
+	 */
+	public function handle_cancel_restore_link(): void {
+		if ( ! current_user_can( 'manage_woocommerce' ) ) {
+			wp_die( esc_html__( 'You do not have permission to update CartBay settings.', 'cartbay-abandoned-cart-recovery-for-woocommerce' ) );
+		}
+
+		$session_id = isset( $_GET['session_id'] ) ? absint( $_GET['session_id'] ) : 0;
+		check_admin_referer( 'cartbay_cancel_restore_link_' . $session_id, 'cartbay_nonce' );
+
+		$session = wc_get_order( $session_id );
+		// Shop orders share the order storage and must never be touched here.
+		if ( ! $session instanceof \WC_Order || ! str_starts_with( $session->get_status(), 'cartbay-' ) ) {
+			wp_die( esc_html__( 'That saved cart no longer exists.', 'cartbay-abandoned-cart-recovery-for-woocommerce' ) );
+		}
+
+		$message = $this->container->make( RestoreService::class )->cancel_link( $session )
+			? __( 'Restore link cancelled. No more reminders will be sent for this cart.', 'cartbay-abandoned-cart-recovery-for-woocommerce' )
+			: __( 'This restore link was already cancelled.', 'cartbay-abandoned-cart-recovery-for-woocommerce' );
+
+		wp_safe_redirect( add_query_arg( 'wc_message', rawurlencode( $message ), $this->url->section( 'overview' ) ) );
 		exit;
 	}
 

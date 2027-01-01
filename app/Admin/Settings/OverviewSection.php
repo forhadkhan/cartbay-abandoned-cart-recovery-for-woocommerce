@@ -9,6 +9,7 @@ namespace WPAnchorBay\CartBay\Admin\Settings;
 
 use WPAnchorBay\CartBay\Analytics\AnalyticsService;
 use WPAnchorBay\CartBay\Recovery\NotificationService;
+use WPAnchorBay\CartBay\Recovery\RestoreService;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -474,7 +475,9 @@ class OverviewSection extends AbstractSettingsSection {
 				$last_activity_at = absint( $session->get_meta( '_cartbay_last_activity_at', true ) );
 
 				echo '<tr>';
-				echo '<td class="column-primary column-session-id" data-colname="' . esc_attr__( 'Session', 'cartbay-abandoned-cart-recovery-for-woocommerce' ) . '"><strong><a class="row-title" href="' . esc_url( $detail_url ) . '">' . esc_html( '#' . (string) $session->get_id() ) . '</a></strong><button type="button" class="toggle-row"><span class="screen-reader-text">' . esc_html__( 'Show more details', 'cartbay-abandoned-cart-recovery-for-woocommerce' ) . '</span></button></td>';
+				echo '<td class="column-primary column-session-id" data-colname="' . esc_attr__( 'Session', 'cartbay-abandoned-cart-recovery-for-woocommerce' ) . '"><strong><a class="row-title" href="' . esc_url( $detail_url ) . '">' . esc_html( '#' . (string) $session->get_id() ) . '</a></strong><button type="button" class="toggle-row"><span class="screen-reader-text">' . esc_html__( 'Show more details', 'cartbay-abandoned-cart-recovery-for-woocommerce' ) . '</span></button>';
+				$this->render_restore_link_action( $session );
+				echo '</td>';
 				echo '<td class="column-email" data-colname="' . esc_attr__( 'Email', 'cartbay-abandoned-cart-recovery-for-woocommerce' ) . '">' . esc_html( $session->get_billing_email() ) . '</td>';
 				echo '<td class="column-status" data-colname="' . esc_attr__( 'Status', 'cartbay-abandoned-cart-recovery-for-woocommerce' ) . '">' . esc_html( $status_labels[ 'wc-' . $session->get_status() ] ?? $session->get_status() ) . '</td>';
 				echo '<td class="column-cart-total" data-colname="' . esc_attr__( 'Cart Total', 'cartbay-abandoned-cart-recovery-for-woocommerce' ) . '">' . wp_kses_post( function_exists( 'wc_price' ) ? wc_price( $cart_total ) : $cart_total ) . '</td>';
@@ -488,6 +491,36 @@ class OverviewSection extends AbstractSettingsSection {
 
 		$this->render_pagination( $paged, $total, $total_pages, $pagination_base );
 		$this->render_status_guide( $status_labels, $status_descriptions, $status_counts );
+	}
+
+	/**
+	 * Render the restore link action under a session in the table.
+	 *
+	 * @since 1.2.0
+	 *
+	 * @param \WC_Order $session CartBay session order.
+	 *
+	 * @return void
+	 */
+	private function render_restore_link_action( \WC_Order $session ): void {
+		if ( $session->get_meta( RestoreService::CANCELLED_META_KEY, true ) ) {
+			echo '<div class="cartbay-restore-link-state">' . esc_html__( 'Restore link cancelled', 'cartbay-abandoned-cart-recovery-for-woocommerce' ) . '</div>';
+			return;
+		}
+
+		// No reminder has issued a link yet.
+		if ( ! $session->get_meta( '_cartbay_token_hash', true ) ) {
+			return;
+		}
+
+		$session_id = $session->get_id();
+		$url        = wp_nonce_url(
+			admin_url( 'admin-post.php?action=cartbay_cancel_restore_link&session_id=' . $session_id ),
+			'cartbay_cancel_restore_link_' . $session_id,
+			'cartbay_nonce'
+		);
+
+		echo '<div class="row-actions"><span class="delete"><a class="cartbay-cancel-restore-link" href="' . esc_url( $url ) . '">' . esc_html__( 'Cancel restore link', 'cartbay-abandoned-cart-recovery-for-woocommerce' ) . '</a></span></div>';
 	}
 
 	/**

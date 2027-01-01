@@ -20,7 +20,7 @@ class SequenceSettings {
 	 *
 	 * @since 1.0.0
 	 */
-	private const MIN_DELAY_MINUTES = 15;
+	public const MIN_DELAY_MINUTES = 15;
 
 	/**
 	 * Maximum allowed delay in minutes.
@@ -143,7 +143,7 @@ class SequenceSettings {
 			$delay        = self::sanitize_delay_minutes( $raw_step, $default_step['delay_minutes'] );
 			$template_id  = absint( $raw_step['template_id'] ?? $default_step['template_id'] );
 
-			if ( $index > 0 && $delay <= $previous_delay ) {
+			if ( $index > 0 && $delay < $previous_delay + self::MIN_STEP_GAP_MINUTES ) {
 				$delay = $previous_delay + self::MIN_STEP_GAP_MINUTES;
 			}
 
@@ -288,6 +288,20 @@ class SequenceSettings {
 	 * @return int Sanitized delay in minutes.
 	 */
 	private static function sanitize_delay_minutes( array $raw_step, int $default_delay ): int {
+		return max( self::MIN_DELAY_MINUTES, min( self::requested_delay_minutes( $raw_step, $default_delay ), self::MAX_DELAY_MINUTES ) );
+	}
+
+	/**
+	 * Read the delay as entered, before any limit.
+	 *
+	 * @since 1.2.0
+	 *
+	 * @param array<string, mixed> $raw_step      Raw step settings.
+	 * @param int                  $default_delay Fallback delay in minutes.
+	 *
+	 * @return int Delay in minutes.
+	 */
+	private static function requested_delay_minutes( array $raw_step, int $default_delay ): int {
 		if ( isset( $raw_step['delay_minutes'] ) ) {
 			$delay_minutes = absint( $raw_step['delay_minutes'] );
 		} elseif ( isset( $raw_step['delay_value'] ) ) {
@@ -305,7 +319,61 @@ class SequenceSettings {
 			$delay_minutes = absint( $default_delay );
 		}
 
-		return max( self::MIN_DELAY_MINUTES, min( $delay_minutes, self::MAX_DELAY_MINUTES ) );
+		return $delay_minutes;
+	}
+
+	/**
+	 * Smallest number a delay input accepts in one unit.
+	 *
+	 * @since 1.2.0
+	 *
+	 * @param string $unit 'minutes', 'hours' or 'days'.
+	 *
+	 * @return int Minimum input value.
+	 */
+	public static function min_delay_value( string $unit ): int {
+		return 'minutes' === $unit ? self::MIN_DELAY_MINUTES : 1;
+	}
+
+	/**
+	 * Describe the delays that were saved longer than the merchant entered.
+	 *
+	 * @since 1.2.0
+	 *
+	 * @param array<string, mixed> $posted     Posted campaign, with delay_value and delay_unit per step.
+	 * @param array<string, mixed> $normalized Campaign as saved.
+	 *
+	 * @return string Notice text, or an empty string when nothing was raised.
+	 */
+	public static function raised_delay_notice( array $posted, array $normalized ): string {
+		$raised = array();
+
+		for ( $index = 0; $index < 3; $index++ ) {
+			$step = $posted['steps'][ $index ] ?? null;
+			if ( ! is_array( $step ) || ! isset( $step['delay_value'] ) ) {
+				continue;
+			}
+
+			$saved = (int) $normalized['steps'][ $index ]['delay_minutes'];
+			if ( self::requested_delay_minutes( $step, 0 ) < $saved ) {
+				$raised[] = sprintf(
+					/* translators: 1: recovery email number, 2: saved delay, for example "15 minutes". */
+					__( 'Email %1$d: %2$s', 'cartbay-abandoned-cart-recovery-for-woocommerce' ),
+					$index + 1,
+					self::format_delay( $saved )
+				);
+			}
+		}
+
+		if ( array() === $raised ) {
+			return '';
+		}
+
+		return sprintf(
+			/* translators: %s: list of emails and their saved delays. */
+			__( 'Some delays were too short and have been raised (%s). The shortest delay is 15 minutes, and each email waits at least 15 minutes after the one before.', 'cartbay-abandoned-cart-recovery-for-woocommerce' ),
+			implode( ', ', $raised )
+		);
 	}
 
 	/**

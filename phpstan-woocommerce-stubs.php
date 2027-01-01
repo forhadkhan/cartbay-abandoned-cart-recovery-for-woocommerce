@@ -1480,3 +1480,30 @@ if ( ! function_exists( 'wc_orders_count' ) ) {
 		return 0;
 	}
 }
+
+// phpcs:disable Generic.Files.OneObjectStructurePerFile.MultipleFound -- stub file.
+if ( ! class_exists( 'WC_Admin_Settings' ) ) {
+	/**
+	 * Minimal WC_Admin_Settings stub.
+	 */
+	class WC_Admin_Settings {
+		/**
+		 * Show a message on the settings screen.
+		 *
+		 * @param string $text Message.
+		 *
+		 * @return void
+		 */
+		public static function add_message( $text ): void {}
+
+		/**
+		 * Show an error on the settings screen.
+		 *
+		 * @param string $text Message.
+		 *
+		 * @return void
+		 */
+		public static function add_error( $text ): void {}
+	}
+}
+// phpcs:enable

@@ -147,6 +147,34 @@ class TokenHelper {
 	}
 
 	/**
+	 * End every restore link of a session, without saving.
+	 *
+	 * The hashes are kept, so an old link still finds its session and shows the
+	 * expired page, and a recovered order can still be attributed to it.
+	 *
+	 * @since 1.2.0
+	 *
+	 * @param \WC_Order $session CartBay session order.
+	 *
+	 * @return void
+	 */
+	public static function expire_restore_tokens( \WC_Order $session ): void {
+		$expired = time() - 1;
+		$tokens  = $session->get_meta( '_cartbay_token_hashes', true );
+
+		if ( is_array( $tokens ) ) {
+			foreach ( $tokens as $key => $token_data ) {
+				if ( is_array( $token_data ) ) {
+					$tokens[ $key ]['expires_at'] = $expired;
+				}
+			}
+			$session->update_meta_data( '_cartbay_token_hashes', $tokens );
+		}
+
+		$session->update_meta_data( '_cartbay_token_expires_at', $expired );
+	}
+
+	/**
 	 * Create a capture-ownership token for a session, store its hash, return the plain token.
 	 *
 	 * Issued to the shopper's browser when a session is first captured. It is the

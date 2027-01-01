@@ -298,8 +298,8 @@ class WizardController {
 										<em><?php esc_html_e( '(turned off)', 'cartbay-abandoned-cart-recovery-for-woocommerce' ); ?></em>
 									<?php endif; ?>
 								</span>
-								<input type="number" class="small-text" id="cartbay_wizard_delay_value_<?php echo esc_attr( (string) $index ); ?>" name="cartbay_campaign_settings[steps][<?php echo esc_attr( (string) $index ); ?>][delay_value]" min="1" max="999" value="<?php echo esc_attr( (string) $delay_parts['value'] ); ?>" />
-								<select name="cartbay_campaign_settings[steps][<?php echo esc_attr( (string) $index ); ?>][delay_unit]">
+								<input type="number" class="small-text cartbay-delay-value" id="cartbay_wizard_delay_value_<?php echo esc_attr( (string) $index ); ?>" name="cartbay_campaign_settings[steps][<?php echo esc_attr( (string) $index ); ?>][delay_value]" min="<?php echo esc_attr( (string) SequenceSettings::min_delay_value( (string) $delay_parts['unit'] ) ); ?>" max="999" value="<?php echo esc_attr( (string) $delay_parts['value'] ); ?>" />
+								<select class="cartbay-delay-unit" name="cartbay_campaign_settings[steps][<?php echo esc_attr( (string) $index ); ?>][delay_unit]">
 									<option value="minutes" <?php selected( 'minutes', $delay_parts['unit'] ); ?>><?php esc_html_e( 'minutes', 'cartbay-abandoned-cart-recovery-for-woocommerce' ); ?></option>
 									<option value="hours" <?php selected( 'hours', $delay_parts['unit'] ); ?>><?php esc_html_e( 'hours', 'cartbay-abandoned-cart-recovery-for-woocommerce' ); ?></option>
 									<option value="days" <?php selected( 'days', $delay_parts['unit'] ); ?>><?php esc_html_e( 'days', 'cartbay-abandoned-cart-recovery-for-woocommerce' ); ?></option>
@@ -472,7 +472,13 @@ class WizardController {
 						$campaign['steps'][ $index ] = array_merge( $existing_step, is_array( $posted_step ) ? $posted_step : array() );
 					}
 				}
-				update_option( 'cartbay_campaign_settings', SequenceSettings::normalize( $campaign ) );
+				$normalized = SequenceSettings::normalize( $campaign );
+				update_option( 'cartbay_campaign_settings', $normalized );
+
+				$notice = SequenceSettings::raised_delay_notice( is_array( $posted_campaign ) ? $posted_campaign : array(), $normalized );
+				if ( '' !== $notice ) {
+					$this->set_redirect_notice( 'success', $notice );
+				}
 				break;
 			case 'launch':
 				$campaign = get_option( 'cartbay_campaign_settings', array() );

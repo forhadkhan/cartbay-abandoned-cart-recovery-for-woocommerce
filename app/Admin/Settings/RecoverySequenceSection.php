@@ -94,6 +94,11 @@ class RecoverySequenceSection extends AbstractSettingsSection {
 		$campaign = SequenceSettings::normalize( $posted_campaign );
 
 		update_option( 'cartbay_campaign_settings', $campaign );
+
+		$notice = SequenceSettings::raised_delay_notice( $posted_campaign, $campaign );
+		if ( '' !== $notice ) {
+			\WC_Admin_Settings::add_message( $notice );
+		}
 	}
 
 	/**
@@ -202,7 +207,7 @@ class RecoverySequenceSection extends AbstractSettingsSection {
 			echo '<h4 class="cartbay-sequence-group__title">' . esc_html__( 'Timing', 'cartbay-abandoned-cart-recovery-for-woocommerce' ) . '</h4>';
 			echo '<div class="cartbay-sequence-card__controls">';
 			echo '<label class="screen-reader-text" for="cartbay_delay_value_' . esc_attr( (string) $index ) . '">' . esc_html__( 'Send after', 'cartbay-abandoned-cart-recovery-for-woocommerce' ) . '</label>';
-			echo '<input type="number" class="small-text cartbay-delay-value" id="cartbay_delay_value_' . esc_attr( (string) $index ) . '" name="cartbay_campaign_settings[steps][' . esc_attr( (string) $index ) . '][delay_value]" min="1" max="999" value="' . esc_attr( (string) $delay_parts['value'] ) . '" />';
+			echo '<input type="number" class="small-text cartbay-delay-value" id="cartbay_delay_value_' . esc_attr( (string) $index ) . '" name="cartbay_campaign_settings[steps][' . esc_attr( (string) $index ) . '][delay_value]" min="' . esc_attr( (string) SequenceSettings::min_delay_value( (string) $delay_parts['unit'] ) ) . '" max="999" value="' . esc_attr( (string) $delay_parts['value'] ) . '" />';
 			echo '<select class="cartbay-delay-unit" name="cartbay_campaign_settings[steps][' . esc_attr( (string) $index ) . '][delay_unit]">';
 			echo '<option value="minutes"' . selected( 'minutes', $delay_parts['unit'], false ) . '>' . esc_html__( 'minutes', 'cartbay-abandoned-cart-recovery-for-woocommerce' ) . '</option>';
 			echo '<option value="hours"' . selected( 'hours', $delay_parts['unit'], false ) . '>' . esc_html__( 'hours', 'cartbay-abandoned-cart-recovery-for-woocommerce' ) . '</option>';
