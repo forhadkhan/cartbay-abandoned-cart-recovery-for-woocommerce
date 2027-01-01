@@ -204,6 +204,9 @@ body.cartbay-is-read-only .woocommerce p.submit{display:none !important;}
 .cartbay-log-table td{vertical-align:top;}
 .cartbay-log-entry-modal textarea{box-sizing:border-box;font-family:Consolas,Monaco,monospace;width:100%;}
 @media (max-width: 782px){
+	/* These tables have no checkbox column, so give each cell its own line. Beats core's td.column-primary rule. */
+	.wp-list-table.cartbay-sessions-table tr td,
+	.wp-list-table.cartbay-log-table tr td{box-sizing:border-box;flex:0 0 100%;width:100%;}
 	.cartbay-wizard__steps{grid-template-columns:1fr;}
 	.cartbay-wizard__step{border-radius:0;margin-left:0 !important;}
 	.cartbay-wizard__step + .cartbay-wizard__step{margin-top:-1px;}
