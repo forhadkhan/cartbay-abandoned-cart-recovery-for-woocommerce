@@ -6,7 +6,7 @@ Tested up to: 7.2
 Requires PHP: 8.0
 WC requires at least: 9.8
 WC tested up to: 11.4
-Stable tag: 1.2.0
+Stable tag: 1.2.1
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -187,6 +187,11 @@ To regenerate the compiled assets from source, run these commands in the plugin 
 
 == Changelog ==
 
+= 1.2.1 =
+* Improved: opening a recovery link no longer changes the email at checkout for a shopper who is logged in or already has an email saved at checkout.
+* Improved: with CartBay logging switched off, warnings such as a blocked flood of link requests are written to the WooCommerce log again.
+* Improved: the Logs and Overview tables are readable on phones, and "Cancel restore link" is visible when you reach it with the keyboard.
+
 = 1.2.0 =
 * New: **Cancel restore link** on the Overview screen. The links already emailed for that cart stop working, and no more reminders are sent for it.
 * Improved: recovery email delays in minutes now start at 15, and the setup wizard and Recovery Sequence screen tell you when a delay was raised. Saving keeps at least 15 minutes between one email and the next.
@@ -264,6 +269,9 @@ To regenerate the compiled assets from source, run these commands in the plugin 
 * Initial release.
 
 == Upgrade Notice ==
+
+= 1.2.1 =
+A shopper who opens someone else's recovery link keeps their own email at checkout.
 
 = 1.2.0 =
 New: cancel a shopper's restore link from the Overview screen. Clearer delay limits, and a quieter log when logging is off.
