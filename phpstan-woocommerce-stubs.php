@@ -1177,6 +1177,28 @@ if ( ! function_exists( 'wc_add_notice' ) ) {
 	function wc_add_notice( string $message, string $type = 'success' ): void {}
 }
 
+if ( ! function_exists( 'wc_notice_count' ) ) {
+	/**
+	 * Count the queued WooCommerce notices.
+	 *
+	 * @param string $notice_type Notice type, or empty for all.
+	 *
+	 * @return int
+	 */
+	function wc_notice_count( string $notice_type = '' ): int { return 0; }
+}
+
+if ( ! function_exists( 'wc_print_notices' ) ) {
+	/**
+	 * Print and clear the queued WooCommerce notices.
+	 *
+	 * @param bool $return Whether to return the markup instead of printing it.
+	 *
+	 * @return string|null
+	 */
+	function wc_print_notices( bool $return = false ) { return null; }
+}
+
 if ( ! function_exists( 'wc_get_template' ) ) {
 	/**
 	 * Load a WooCommerce template.
